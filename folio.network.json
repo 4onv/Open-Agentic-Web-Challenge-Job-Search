@@ -1,0 +1,37 @@
+{
+  "metadata": {
+    "description": "Check current roles, draft status, and reusable project answers."
+  },
+  "llm_config": {
+    "model_name": "alibaba/qwen3.8-flash"
+  },
+  "max_steps": 4,
+  "tools": [
+    {
+      "name": "folio",
+      "function": {
+        "description": "Check current roles, draft status, and reusable project answers.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Check current roles, draft status, and reusable project answers. Consult the read tool before answering. Never request private profile text. Do not claim a submission was made. The applicant must approve submissions on the review screen.",
+      "tools": [
+        "website_read_workspace",
+        "https://4onv.github.io/Open-Agentic-Web-Challenge-Job-Search/employer/recruiting"
+      ]
+    },
+    {
+      "name": "website_read_workspace",
+      "toolbox": "website_read_workspace"
+    }
+  ]
+}

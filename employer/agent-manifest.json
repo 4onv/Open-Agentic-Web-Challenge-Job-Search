@@ -1,0 +1,31 @@
+{
+  "brand": "Hiring desk",
+  "networks": [
+    {
+      "name": "recruiting",
+      "front_man": "recruiting",
+      "hocon": "./recruiting.network.json",
+      "description": "Return current application requirements for both openings.",
+      "sample_queries": [
+        "What questions are required?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "byok_router": "https://api.otari.ai/api/v1",
+    "mock": false
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed"
+  },
+  "actions": {
+    "version": 1,
+    "agentTools": [
+      "read_questions"
+    ],
+    "bridge": "./bridge.html",
+    "module": "./bridge-actions.js"
+  }
+}

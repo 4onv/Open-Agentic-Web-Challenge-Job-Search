@@ -1,0 +1,22 @@
+[
+  {
+    "id": "forma",
+    "company": "Forma",
+    "title": "Product Design Intern",
+    "location": "Toronto, ON",
+    "mode": "Hybrid",
+    "term": "Summer 2027",
+    "length": "4 months",
+    "description": "Design accessible tools for student teams. Work with a product designer to prototype and test new ways to navigate campus."
+  },
+  {
+    "id": "sundial",
+    "company": "Sundial",
+    "title": "Frontend Developer Intern",
+    "location": "Waterloo, ON",
+    "mode": "Remote",
+    "term": "Summer 2027",
+    "length": "4 months",
+    "description": "Build responsive interfaces for community maps. Work with engineers to make our web tools easier to use on mobile."
+  }
+]
