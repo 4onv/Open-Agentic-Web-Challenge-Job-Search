@@ -494,12 +494,9 @@ dialog.packetDialog[open] {
     animation: none !important;
   }
 }
-.visuallyHidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+.brand > span::first-letter {
+  font-size: 0;
+  letter-spacing: 0;
 }
 @media (max-width: 720px) {
   .dialogHead {
