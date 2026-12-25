@@ -1,3 +1,6 @@
+import { Packet, Flight, Walkthrough, download } from "./paper";
+import { Directory } from "./discovery";
+import { catalogURL, resetSandbox, hosted } from "./runtime";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -35,8 +38,10 @@ import {
 } from "./runtime";
 import { demo, draft, type State, type Draft } from "./model";
 import "@fontsource-variable/dm-sans";
-import "@fontsource-variable/lora";
+import "@fontsource-variable/newsreader";
+import "@fontsource-variable/newsreader/wght-italic.css";
 import "./styles.css";
+import "./editorial.css";
 
 const key = "folio-v1-" + space;
 function initial(): State {
@@ -195,6 +200,8 @@ function Student({ jobs }: { jobs: Job[] }) {
   }
   const name = state.profile.name.trim().split(/\s+/)[0];
   const titles: Record<string, string> = {
+    guide: "How Folio works",
+    reset: "Start a fresh demo?",
     details: "Role details",
     edit: "Your application",
     review: "Review application",
@@ -206,15 +213,23 @@ function Student({ jobs }: { jobs: Job[] }) {
     discard: "Discard draft?",
   };
   const n = list("Open roles").length;
+  const staged = ["details", "edit", "review", "receipt"].includes(page);
   const hour = new Date().getHours();
   return (
     <>
-      <Header name={state.profile.name} open={open} />
+      <Header
+        name={state.profile.name}
+        open={(p) => {
+          if (!p) select("Open roles");
+          open(p);
+        }}
+      />
       <main className="wrap">
         <section className="hero">
+          <Flight />
           <h1>
             Good {hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"},{" "}
-            {name}
+            <em>{name}</em>
           </h1>
           <p>
             {n
@@ -230,6 +245,9 @@ function Student({ jobs }: { jobs: Job[] }) {
           <button className="primary" onClick={() => open("chat")}>
             <MessageCircle size={18} />
             Ask Folio
+          </button>
+          <button className="walk" onClick={() => open("guide")}>
+            How it works <ArrowRight size={16} />
           </button>
         </section>
         {storageError && (
@@ -342,17 +360,86 @@ function Student({ jobs }: { jobs: Job[] }) {
           </section>
           <Kit state={state} open={open} />
         </div>
-        <p className="demo">Demo workspace · Sample roles and applications</p>
+        <div className="demo">
+          <span>Demo workspace · Use fictional data only</span>
+          <button className="link" onClick={() => open("reset")}>
+            Reset demo
+          </button>
+        </div>
       </main>
       {page && (
-        <Modal key={page} title={titles[page]} close={close}>
+        <Modal
+          key={staged ? "packet" : page}
+          title={titles[page]}
+          close={close}
+          stage={page}
+          preview={
+            staged ? (
+              <Packet
+                job={job}
+                step={page}
+                draft={current}
+                receipt={state.receipts[id]}
+              />
+            ) : null
+          }
+        >
+          {page === "guide" && (
+            <Walkthrough jobs={jobs} state={state} start={activate} />
+          )}
+          {page === "reset" && (
+            <>
+              <p>
+                Remove your profile, saved answers, bookmarks, and drafts from
+                this browser and start again with Maya’s sample data.{" "}
+                {hosted
+                  ? "This clears this demo inbox too."
+                  : "A new demo inbox will be created."}
+              </p>
+              <footer>
+                <button className="outline" onClick={close}>
+                  Keep workspace
+                </button>
+                <button className="primary" onClick={resetSandbox}>
+                  Start fresh
+                </button>
+              </footer>
+            </>
+          )}
           {page === "chat" && (
             <Chat
               data={async () => ({
-                roles: jobs.map((j) => ({ ...j, status: status(j.id) })),
+                roles: jobs.map((j) => {
+                  const d = state.drafts[j.id];
+                  return {
+                    ...j,
+                    status: status(j.id),
+                    missing: d?.form.fields
+                      .filter(
+                        (f) =>
+                          !d.answers[f.key].trim() ||
+                          d.answers[f.key].length > f.limit,
+                      )
+                      .map((f) => f.label),
+                  };
+                }),
                 saved: Object.keys(state.bank).length,
               })}
-            />
+            >
+              <div className="chips">
+                {jobs.map((j) => (
+                  <button key={j.id} onClick={() => activate(j)}>
+                    {j.company} ·{" "}
+                    {state.receipts[j.id]
+                      ? "View receipt"
+                      : state.drafts[j.id]
+                        ? "Resume draft"
+                        : "View role"}{" "}
+                    <ArrowRight size={15} />
+                  </button>
+                ))}
+              </div>
+            </Chat>
           )}
           {(page === "profile" || page === "resume") && (
             <ProfileEditor
@@ -387,11 +474,11 @@ function Student({ jobs }: { jobs: Job[] }) {
             <>
               <JobMeta job={job} />
               <p>{job.description}</p>
+              <Directory />
               <p className="notice">
                 <ShieldCheck />
-                Allow Folio to request questions from the demo employer? Only
-                the role ID and workspace identifier are used. Your profile
-                stays here.
+                Allow Folio to request the employer’s questions? Your résumé and
+                private notes stay in this browser.
               </p>
               <footer>
                 <button className="link" onClick={close} disabled={busy}>
@@ -444,6 +531,18 @@ function Student({ jobs }: { jobs: Job[] }) {
                         <input
                           required
                           maxLength={limit}
+                          pattern={
+                            k === "email"
+                              ? "[^\\s@]+@[^\\s@]+\\.[^\\s@]+"
+                              : k === "portfolio"
+                                ? "https?://.+"
+                                : undefined
+                          }
+                          title={
+                            k === "portfolio"
+                              ? "Enter a full link starting with https:// or http://"
+                              : undefined
+                          }
                           type={
                             k === "email"
                               ? "email"
@@ -463,6 +562,12 @@ function Student({ jobs }: { jobs: Job[] }) {
                         : ""}
                       {v.length > limit ? " — shorten this answer" : ""}
                     </small>
+                    {k === "contribution" && !v && (
+                      <p className="coach">
+                        Describe one thing you did yourself, such as a feature
+                        you built or tested.
+                      </p>
+                    )}
                     {k === "contribution" && (
                       <label className="choice">
                         <input
@@ -556,6 +661,26 @@ function Student({ jobs }: { jobs: Job[] }) {
           {page === "receipt" && (
             <>
               <Summary receipt={state.receipts[id]} />
+              <button
+                className="link"
+                onClick={() => download(state.receipts[id], job)}
+              >
+                Download copy
+              </button>
+              {state.bank[state.receipts[id].answers.project]?.text ===
+                state.receipts[id].answers.contribution.trim() &&
+                list("Open roles").length > 0 && (
+                  <div className="again">
+                    Your contribution is saved for the next role.
+                    <button
+                      className="link"
+                      onClick={() => activate(list("Open roles")[0])}
+                    >
+                      Try {list("Open roles")[0].company}{" "}
+                      <ArrowRight size={16} />
+                    </button>
+                  </div>
+                )}
               <footer>
                 <a
                   href={desk + "/#" + space}
@@ -584,7 +709,7 @@ function App() {
     document.title = employer
       ? "Folio · Employer inbox"
       : "Folio · Applications";
-    read<Job[]>("/catalog")
+    read<Job[]>(catalogURL)
       .then(set)
       .catch(() => fail(true));
   }, []);
@@ -592,7 +717,7 @@ function App() {
     return (
       <main>
         <p role="alert">
-          Can’t load roles. <a href="/">Retry</a>
+          Can’t load roles. <a href="./">Retry</a>
         </p>
       </main>
     );

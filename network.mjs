@@ -18,7 +18,7 @@ export function documents(employer, peer) {
       },
     ],
     llm_router: { base_url: "/router/v1", mock: true },
-    allowed_peers: employer ? [] : [peer],
+    allowed_peers: employer ? [] : [new URL(peer).origin],
     peer_policy: { mode: "closed" },
     actions: { version: 1, agentTools: [action] },
   };
@@ -63,7 +63,21 @@ export function respond({ messages, tools, model }) {
   if (last.role === "tool") {
     const state = JSON.parse(last.content);
     if (state.questions) message.content = JSON.stringify(state.questions);
-    else if (/save|answer|reuse|project/i.test(text))
+    else if (/draft|what.*(need|missing|left)|incomplete/i.test(text)) {
+      const drafts = state.roles.filter((j) => j.status === "Drafts");
+      message.content = drafts.length
+        ? drafts
+            .map(
+              (j) =>
+                j.company +
+                " — " +
+                (j.missing?.length
+                  ? "Check " + j.missing.join(", ")
+                  : "All fields filled. Review your answers before submitting."),
+            )
+            .join("\n")
+        : "No drafts yet. Choose a role and allow Folio to request its questions.";
+    } else if (/save|answer|reuse|project/i.test(text))
       message.content = state.saved
         ? "Your project answer is saved. Start another application to review and reuse it. You can edit or delete the original in Answer bank."
         : "Your answer bank is empty. Add a contribution to a draft and choose to save it. You can reuse it for the same project next time.";
@@ -73,12 +87,33 @@ export function respond({ messages, tools, model }) {
     else if (/submit|send|share|privacy/i.test(text))
       message.content =
         "Only the fields on your review screen go to the demo inbox when you confirm. Your résumé and private notes stay here.";
-    else
-      message.content =
-        state.roles
-          .map((j) => j.title + " at " + j.company + " — " + j.status)
-          .join("\n") +
-        "\n\nChoose a role to see its details and request the current questions.";
+    else {
+      const open = /open|available/i.test(text);
+      const matches = state.roles.filter(
+        (j) =>
+          (!open || j.status === "Open roles") &&
+          (!/remote/i.test(text) || j.mode === "Remote") &&
+          (!/hybrid/i.test(text) || j.mode === "Hybrid") &&
+          (!/forma|sundial/i.test(text) ||
+            text.toLowerCase().includes(j.company.toLowerCase())),
+      );
+      message.content = matches.length
+        ? matches
+            .map(
+              (j) =>
+                j.title +
+                " at " +
+                j.company +
+                " — " +
+                j.mode +
+                " · " +
+                j.location +
+                " · " +
+                j.status,
+            )
+            .join("\n") + "\n\nChoose a role to see the details."
+        : "No roles match that request. Check your drafts and submitted applications, or try a different work arrangement.";
+    }
   } else if (name) {
     message = {
       role: "assistant",

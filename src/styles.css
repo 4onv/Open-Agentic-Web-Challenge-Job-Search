@@ -27,7 +27,7 @@ dd {
 }
 h1 {
   font:
-    500 clamp(34px, 3.5vw, 48px)/1.18 "Lora Variable",
+    500 clamp(34px, 3.5vw, 48px)/1.18 "Newsreader Variable",
     serif;
   letter-spacing: -0.045em;
   color: #143e30;
@@ -195,7 +195,7 @@ nav .active:after,
   margin: 34px 0 32px;
   border-radius: 23px;
   padding: 37px 44px;
-  background: #e0f1e7 url(/flight.svg) right center/cover no-repeat;
+  background: #e0f1e7 right center/cover no-repeat;
   color: #354f45;
   isolation: isolate;
   position: relative;

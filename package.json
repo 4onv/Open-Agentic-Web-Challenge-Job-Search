@@ -7,6 +7,9 @@
     "build": "tsc --noEmit && vite build",
     "start": "node server.mjs",
     "dev": "npm run build && npm start",
+    "pages": "tsc --noEmit && vite build --base=./ --outDir pages && node scripts/pages.mjs",
+    "preview": "vite preview --host 127.0.0.1 --outDir pages --port 4180 --strictPort",
+    "journey": "playwright test tests/flow.spec.ts --fully-parallel",
     "test": "node --test tests/*.test.mjs"
   },
   "engines": {
@@ -14,7 +17,7 @@
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.0",
-    "@fontsource-variable/lora": "^6.0.0",
+    "@fontsource-variable/newsreader": "^6.0.0",
     "lucide-react": "^1.96.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",

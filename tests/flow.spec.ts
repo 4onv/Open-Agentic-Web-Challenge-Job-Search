@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-const url = "http://127.0.0.1:4173/";
+const url = process.env.SITE_URL || "http://127.0.0.1:4173/";
 test.use({ launchOptions: { channel: "chrome" } });
 for (const mobile of [false, true]) {
   test(
@@ -7,7 +7,7 @@ for (const mobile of [false, true]) {
       ? "Touch applicant with imported résumé"
       : "Desktop applicant with saved answers",
     async ({ browser }) => {
-      test.setTimeout(90000);
+      test.setTimeout(180000);
       const context = await browser.newContext({
         viewport: mobile
           ? { width: 390, height: 844 }
@@ -20,7 +20,8 @@ for (const mobile of [false, true]) {
         transfers: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
       page.on("request", (r) => {
-        if (r.url().includes(":4174/")) transfers.push(r.postData() || r.url());
+        if (r.url().includes(":4174/") || r.url().includes("/employer/"))
+          transfers.push(r.postData() || r.url());
       });
       await page.goto(url);
       const click = async (name: string) => {
@@ -61,9 +62,15 @@ for (const mobile of [false, true]) {
       await click("Cancel");
       expect(transfers).toHaveLength(0);
       await click("View role");
-      await page.route("**/api/questions/forma", (r) => r.abort(), {
-        times: 1,
-      });
+      await page.route(
+        process.env.SITE_URL
+          ? "**/employer/forma.json*"
+          : "**/api/questions/forma",
+        (r) => r.abort(),
+        {
+          times: 1,
+        },
+      );
       await click("Allow and start");
       await expect(page.getByRole("alert")).toContainText("Couldn’t get");
       await click("Allow and start");
@@ -102,7 +109,7 @@ for (const mobile of [false, true]) {
       await click("Approve & submit");
       await expect(page.getByText(/Received ·/)).toBeVisible();
       const code = await page.getByText(/Received ·/).innerText();
-      await expect(peer.getByText(code)).toBeVisible({ timeout: 10000 });
+      await expect(peer.getByText(code)).toBeVisible({ timeout: 20000 });
       await expect(peer.getByText(note, { exact: true })).toBeVisible();
       await click("Done");
       await page.getByRole("button", { name: /^Open roles/ }).click();
@@ -128,7 +135,7 @@ for (const mobile of [false, true]) {
       await page.getByRole("button", { name: "Approve & submit" }).dblclick();
       await expect(page.getByText(/Received ·/)).toBeVisible();
       await expect(peer.getByRole("article")).toHaveCount(2, {
-        timeout: 10000,
+        timeout: 20000,
       });
       expect(transfers.join(" ")).not.toMatch(
         /Secret text|flexible hours|during exams|private notes|skills: TypeScript/i,

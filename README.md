@@ -1,6 +1,11 @@
 # Folio
 
-A co-op student can reuse an answer across two applications and decide exactly what reaches the employer. This local prototype uses fictional roles and sample data.
+A co-op student can reuse an answer across two applications and decide exactly what reaches the employer. [Open the demo](https://4onv.github.io/Open-Agentic-Web-Challenge-Job-Search/). Use the sample profile or fictional information only.
+
+**How the two versions work**
+
+- GitHub Pages hosts the student workspace and [employer site](https://4onv.github.io/Open-Agentic-Web-Challenge-Job-Search/employer/) in separate paths. Open **Employer view** from the student tab in the same browser. Both pages publish their own network and load the job questions from the employer path. The read-only action bridge returns the selected employer’s current fields after permission. It exposes no submit operation, résumé text or applicant answers. The inbox and form changes live in that browser. Each tester has their own sandbox. Use **Reset demo** to start over.
+- For a separate server receiving approved applications, run the two local sites below. The local employer writes approved fields to SQLite. Both modes are simulations with fictional organizations.
 
 ## Run locally
 
@@ -27,7 +32,9 @@ Open [Folio](http://127.0.0.1:4173/). Use **Employer view** in the header to pai
 - `src/model.ts` keeps draft values and their sources together. The answer bank matches an exact project name and a shared contribution field. New drafts read the latest saved answer. Existing drafts retain their own copy.
 - The résumé reader extracts up to five pages of selectable text or accepts a text file. It suggests the first line as the name, the first email and a project labeled `Project:`. Verify the fields before saving. It does not perform OCR.
 - `catalog.mjs` defines the roles and checks submitted fields. `server.mjs` runs both loopback origins, rechecks requirements and stores a single receipt per workspace and posting in `.local/demo.db`. Retrying an identical request returns the same receipt.
-- Profile text, notes, drafts, saved answers and receipt copies live in browser storage. Opening a role shares its ID and the workspace identifier. Only the approved fields go to the demo inbox. Chat requests go to the local router.
+- Profile text, notes, drafts, saved answers and receipt copies live in browser storage. Opening a role shares its ID and the workspace identifier. Only the approved fields go to the demo inbox. The built-in guide uses a rules-based router. Cognizant's Neuro SAN browser modules validate the networks and entry points. See [the included modules](vendor/neuro-san/README.md).
+- In chat, **Model settings** lets a visitor supply an Otari key for optional live responses. Requests go directly to Otari with the current message and read-only role data or counts. The key stays in memory for the tab. Never enter personal data in chat. The application approval path is independent of chat.
+- **Check employer identity** looks up the demo publisher in the NANDA Index on demand. An absent listing is expected for this sandbox. No profile fields are sent.
 
 ## Verification
 
@@ -38,4 +45,8 @@ node conformance/check_site.mjs http://127.0.0.1:4173/ --local-site
 node conformance/check_site.mjs http://127.0.0.1:4174/ --local-site
 ```
 
-Use fictional data only. Anyone with the workspace link on this machine can access its demo inbox. Production use would require authentication, separate employer permissions, a retention policy, configured public origins, HTTPS and another conformance run on the submitted URL.
+## Static build
+
+Run `npm run pages` with no overrides to generate the project site in `pages/`. Publish that directory, including `.nojekyll`, at the root of the `gh-pages` branch. To preview locally, set `SITE_URL=http://127.0.0.1:4180` before building, then run `npm run preview`. The build embeds the partner URL, so rebuild without the override before publishing. Set `SITE_URL` to the deployed student URL for the hosted Playwright tests.
+
+The demo has no user accounts. Pages storage is shared by tabs on the same origin. On the local server, anyone with the workspace link can access that demo inbox. A real deployment needs authenticated accounts, separate employer permissions and a retention policy.

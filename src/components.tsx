@@ -16,6 +16,9 @@ import {
 } from "lucide-react";
 import {
   ask,
+  connect,
+  gatewayKey,
+  hosted,
   api,
   employer,
   board,
@@ -65,9 +68,22 @@ export function Header({
   return (
     <header>
       <div className="wrap nav">
-        <a className="brand" href="/">
-          <img src="/folio.svg" width="34" height="34" alt="" />
-          Folio
+        <a
+          className="brand"
+          href={(employer ? desk : board) + "/"}
+          aria-label="Folio home"
+        >
+          <svg width="31" height="35" viewBox="0 0 34 38" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M2 3 33 1 22 12 12 13 12 17 24 16 16 25 12 25 12 32 2 37Z"
+            />
+            <path fill="#76ab92" d="m2 3 10 10L33 1Z" />
+            <path fill="#f9fbf9" d="m2 3 10 9L33 1 12 14Z" />
+          </svg>
+          <span>
+            <span className="visuallyHidden">F</span>olio
+          </span>
         </a>
         {!employer && (
           <nav>
@@ -81,7 +97,7 @@ export function Header({
         <div className="end">
           <a
             className="switch"
-            href={employer ? board : desk + "/#" + space}
+            href={employer ? board + "/" : desk + "/#" + space}
             target="_blank"
             rel="noreferrer"
           >
@@ -106,7 +122,11 @@ export function Modal({
   title,
   close,
   children,
+  preview,
+  stage,
 }: {
+  preview?: ReactNode;
+  stage?: string;
   title: string;
   close: () => void;
   children: ReactNode;
@@ -117,22 +137,31 @@ export function Modal({
     el.showModal();
     return () => el.close();
   }, []);
+  useEffect(() => {
+    ref.current
+      ?.querySelector<HTMLButtonElement>(".dialogHead button")
+      ?.focus({ preventScroll: true });
+  }, [stage]);
   return (
     <dialog
       ref={ref}
+      className={preview ? "packetDialog" : ""}
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault();
         close();
       }}
     >
-      <div className="dialogHead">
-        <h2>{title}</h2>
-        <button className="icon" onClick={close} aria-label="Close">
-          <X />
-        </button>
+      {preview}
+      <div className={preview ? "paperEditor" : ""} key={stage}>
+        <div className="dialogHead">
+          <h2>{title}</h2>
+          <button className="icon" onClick={close} aria-label="Close">
+            <X />
+          </button>
+        </div>
+        {children}
       </div>
-      {children}
     </dialog>
   );
 }
@@ -227,7 +256,7 @@ export function ProfileEditor({
             warn("");
             try {
               const info = await importResume(file);
-              set({ ...info, notes: "" });
+              set({ ...info, notes: p.notes });
             } catch (err) {
               warn(
                 err instanceof Error && err.message.length < 64
@@ -307,18 +336,79 @@ export function Bank({
   bank: State["bank"];
   save: (b: State["bank"]) => void;
 }) {
-  const [edited, set] = useState(bank);
+  const [edited, set] = useState(bank),
+    [project, setProject] = useState(""),
+    [answer, setAnswer] = useState("");
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        save(edited);
+        save(
+          project.trim() && answer.trim()
+            ? {
+                ...edited,
+                [project.trim()]: {
+                  text: answer.trim(),
+                  from: "Previous application",
+                },
+              }
+            : edited,
+        );
       }}
     >
       <p className="muted">
         Saved answers are suggested for the same project. Updates apply to new
         drafts. Existing drafts keep their own copy.
       </p>
+      <details className="directory">
+        <summary>Add a previous answer</summary>
+        <p>
+          Paste an answer from a previous application. Use the exact project
+          name from your profile.
+        </p>
+        <label>
+          Project name
+          <input
+            maxLength={100}
+            value={project}
+            onChange={(e) => setProject(e.target.value)}
+          />
+        </label>
+        <label>
+          Personal contribution
+          <textarea
+            maxLength={400}
+            rows={3}
+            value={answer}
+            onChange={(e) => setAnswer(e.target.value)}
+          />
+        </label>
+        <button
+          type="button"
+          disabled={
+            !project.trim() ||
+            !answer.trim() ||
+            Object.hasOwn(edited, project.trim())
+          }
+          className="link"
+          onClick={() => {
+            set({
+              ...edited,
+              [project.trim()]: {
+                text: answer.trim(),
+                from: "Previous application",
+              },
+            });
+            setAnswer("");
+            setProject("");
+          }}
+        >
+          Add to list
+        </button>
+        {Object.hasOwn(edited, project.trim()) && (
+          <small>Edit the existing project below.</small>
+        )}
+      </details>
       {!Object.keys(edited).length && (
         <p className="notice">
           No answers saved. Choose “Save to answer bank” in a draft to reuse a
@@ -357,7 +447,14 @@ export function Bank({
       <footer>
         <button
           className="primary"
-          disabled={Object.values(edited).some((v) => !v.text.trim())}
+          disabled={
+            !!(
+              (project || answer) &&
+              (!project.trim() ||
+                !answer.trim() ||
+                Object.hasOwn(edited, project.trim()))
+            ) || Object.values(edited).some((v) => !v.text.trim())
+          }
         >
           Save changes
         </button>
@@ -365,11 +462,20 @@ export function Bank({
     </form>
   );
 }
-export function Chat({ data }: { data: () => Promise<unknown> }) {
+export function Chat({
+  data,
+  children,
+}: {
+  data: () => Promise<unknown>;
+  children?: ReactNode;
+}) {
   const [items, set] = useState<string[]>([]),
     [input, type] = useState(""),
     [busy, wait] = useState(false);
   const log = useRef<HTMLDivElement>(null);
+  const [connected, active] = useState(!!gatewayKey);
+  const [token, edit] = useState("");
+  const preferences = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [items, busy]);
@@ -380,7 +486,7 @@ export function Chat({ data }: { data: () => Promise<unknown> }) {
     wait(true);
     try {
       let answer = await ask(value, data);
-      if (employer && answer.startsWith("[")) {
+      if (employer && !gatewayKey && answer.startsWith("[")) {
         const forms = JSON.parse(answer) as Form[];
         answer = forms
           .map(
@@ -391,18 +497,70 @@ export function Chat({ data }: { data: () => Promise<unknown> }) {
       }
       set((old) => [...old, answer]);
     } catch {
-      set((old) => [...old, "Couldn’t load the current details. Try again."]);
+      set((old) => [
+        ...old,
+        gatewayKey
+          ? "Otari did not respond. Check the key or disconnect to use the built-in guide."
+          : "Couldn’t load the current details. Try again.",
+      ]);
     } finally {
       wait(false);
     }
   }
   return (
     <>
+      <details ref={preferences} className="gateway">
+        <summary>Model settings{connected ? " · Otari connected" : ""}</summary>
+        <p>
+          Optional. Your chat messages, role information, missing field names
+          and status counts go directly to Mozilla’s Otari. Keep personal
+          details out of chat. The key stays in this tab until you disconnect or
+          reload.
+        </p>
+        {connected ? (
+          <button
+            className="outline"
+            onClick={() => {
+              connect("");
+              active(false);
+            }}
+          >
+            Disconnect Otari
+          </button>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!token.trim()) return;
+              connect(token);
+              active(true);
+              edit("");
+              if (preferences.current) preferences.current.open = false;
+            }}
+          >
+            <label>
+              Otari API key
+              <input
+                type="password"
+                placeholder="API key"
+                autoComplete="off"
+                data-agent-check="key"
+                value={token}
+                onChange={(e) => edit(e.target.value)}
+                required
+              />
+            </label>
+            <button className="outline" data-agent-check="key-save">
+              Apply
+            </button>
+          </form>
+        )}
+      </details>
       <div className="log" role="log" ref={log}>
         <p>
           {employer
             ? "Ask about your current application questions."
-            : "I can check your roles, explain what gets shared and help you reuse project answers."}
+            : "I can check roles and drafts, explain what gets shared and help you reuse project answers."}
         </p>
         {items.map((v, i) => (
           <p key={i} className={i % 2 === 0 ? "mine" : ""}>
@@ -417,6 +575,7 @@ export function Chat({ data }: { data: () => Promise<unknown> }) {
             ? ["Show application questions"]
             : [
                 "What jobs are open?",
+                "What’s missing from my drafts?",
                 "How can I reuse answers?",
                 "What gets shared?",
               ]
@@ -427,6 +586,7 @@ export function Chat({ data }: { data: () => Promise<unknown> }) {
           ))}
         </div>
       )}
+      {items.length > 0 && !busy && children}
       <form
         className="ask"
         onSubmit={(e) => {
@@ -509,7 +669,13 @@ export function Employer({ jobs }: { jobs: Job[] }) {
   useEffect(() => {
     refresh();
     const timer = setInterval(refresh, 4000);
-    return () => clearInterval(timer);
+    window.addEventListener("storage", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener("focus", refresh);
+    };
   }, []);
   return (
     <>
@@ -523,8 +689,9 @@ export function Employer({ jobs }: { jobs: Job[] }) {
           </button>
         </div>
         <p className="muted">
-          Demo workspace · Only applications from this browser session appear
-          here.
+          {hosted
+            ? "Sandbox · Changes stay in this browser. Return to the student tab to see new requirements."
+            : "Demo workspace · Only applications from this session appear here."}
         </p>
         {error && <p role="alert">{error}</p>}
         <div className="layout">
@@ -542,6 +709,10 @@ export function Employer({ jobs }: { jobs: Job[] }) {
             {rows.map((r) => (
               <article key={r.code} className="panel received">
                 <h3>{jobs.find((j) => j.id === r.id)?.title}</h3>
+                <small>
+                  {jobs.find((j) => j.id === r.id)?.company} ·{" "}
+                  {new Date(r.date).toLocaleString()}
+                </small>
                 <Summary receipt={r} />
               </article>
             ))}
