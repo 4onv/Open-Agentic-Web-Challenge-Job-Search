@@ -18,5 +18,25 @@
     "term": "Summer 2027",
     "length": "4 months",
     "description": "Build responsive interfaces for community maps. Work with engineers to make our web tools easier to use on mobile."
+  },
+  {
+    "id": "grove",
+    "company": "Grove",
+    "title": "Data Analyst Intern",
+    "location": "Ottawa, ON",
+    "mode": "Hybrid",
+    "term": "Fall 2027",
+    "length": "4 months",
+    "description": "Study how students use campus services. Turn survey results into maps and clear recommendations for student groups."
+  },
+  {
+    "id": "harbor",
+    "company": "Harbor",
+    "title": "Mobile Developer Intern",
+    "location": "Vancouver, BC",
+    "mode": "On-site",
+    "term": "Fall 2027",
+    "length": "8 months",
+    "description": "Build accessible trip planning tools. Work alongside engineers and transit riders to test navigation on small screens."
   }
 ]

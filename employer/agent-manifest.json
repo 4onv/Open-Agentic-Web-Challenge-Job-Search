@@ -5,7 +5,7 @@
       "name": "recruiting",
       "front_man": "recruiting",
       "hocon": "./recruiting.network.json",
-      "description": "Return current application requirements for both openings.",
+      "description": "Return current application requirements for all openings.",
       "sample_queries": [
         "What questions are required?"
       ]

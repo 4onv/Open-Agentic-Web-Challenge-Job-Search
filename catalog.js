@@ -25,6 +25,33 @@ export const jobs = [
     question: "Describe one feature you owned on this project.",
     limit: 120,
   },
+  {
+    id: "grove",
+    company: "Grove",
+    title: "Data Analyst Intern",
+    location: "Ottawa, ON",
+    mode: "Hybrid",
+    term: "Fall 2027",
+    length: "4 months",
+    description:
+      "Study how students use campus services. Turn survey results into maps and clear recommendations for student groups.",
+    question:
+      "What part of this project was yours, and how did you check your results?",
+    limit: 300,
+  },
+  {
+    id: "harbor",
+    company: "Harbor",
+    title: "Mobile Developer Intern",
+    location: "Vancouver, BC",
+    mode: "On-site",
+    term: "Fall 2027",
+    length: "8 months",
+    description:
+      "Build accessible trip planning tools. Work alongside engineers and transit riders to test navigation on small screens.",
+    question: "Which feature did you personally build or test?",
+    limit: 225,
+  },
 ];
 export function formFor(job, portfolioRequired) {
   return {

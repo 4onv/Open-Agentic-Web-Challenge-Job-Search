@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "description": "Return current application requirements for both openings."
+    "description": "Return current application requirements for all openings."
   },
   "llm_config": {
     "model_name": "alibaba/qwen3.8-flash"
@@ -10,7 +10,7 @@
     {
       "name": "recruiting",
       "function": {
-        "description": "Return current application requirements for both openings.",
+        "description": "Return current application requirements for all openings.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -23,7 +23,7 @@
           ]
         }
       },
-      "instructions": "Return current application requirements for both openings. Consult the read tool before answering. Never request private profile text. Do not claim a submission was made. The applicant must approve submissions on the review screen.",
+      "instructions": "Return current application requirements for all openings. Consult the read tool before answering. Never request private profile text. Do not claim a submission was made. The applicant must approve submissions on the review screen.",
       "tools": [
         "website_read_questions"
       ]
