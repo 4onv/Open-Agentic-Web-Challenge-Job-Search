@@ -1,0 +1,452 @@
+.tone0 {
+  --sky: #dad6f6;
+  --sun: #fff1c7;
+  --mist: #f2ecff;
+  --ridge: #c2bce5;
+  --mid: #968cc9;
+  --near: #655997;
+  --inkArt: #352e65;
+}
+.tone1 {
+  --sky: #ffe6cc;
+  --sun: #fff8df;
+  --mist: #fff3e6;
+  --ridge: #ffca93;
+  --mid: #ed965c;
+  --near: #bf5940;
+  --inkArt: #6e353c;
+}
+.tone2 {
+  --sky: #d7efe0;
+  --sun: #ffea95;
+  --mist: #f2fff5;
+  --ridge: #b4dbc7;
+  --mid: #6bb9a1;
+  --near: #34836d;
+  --inkArt: #165446;
+}
+.tone3 {
+  --sky: #cce6f6;
+  --sun: #fff0ba;
+  --mist: #f4faff;
+  --ridge: #acd6ec;
+  --mid: #72accd;
+  --near: #427ca9;
+  --inkArt: #244d7e;
+}
+.deck {
+  margin-top: -12px;
+  min-width: 0;
+  overflow: hidden;
+  overflow: clip;
+  isolation: isolate;
+}
+.deckStage {
+  position: relative;
+  margin: 28px auto 15px;
+  width: 89%;
+  max-width: 640px;
+  perspective: 1300px;
+}
+.swipeCard,
+.deckBack,
+.deckEnd {
+  border-radius: 21px;
+  border: 1px solid #23362518;
+  box-shadow:
+    0 2px 4px #132c2410,
+    0 14px 24px -12px #132c2429;
+  background: white;
+}
+.deckBack {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 28%;
+  background: linear-gradient(var(--sky) 25%, white 68%);
+  z-index: -1;
+}
+.depth1 {
+  transform: translate(-3.4%, -8px) rotate(-4.5deg) scale(0.965);
+}
+.depth2 {
+  transform: translate(3.4%, -9px) rotate(4deg) scale(0.965);
+  z-index: -2;
+}
+article.swipeCard {
+  padding: 0;
+  margin: 0;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  overflow: hidden;
+  position: relative;
+  transition: transform 0.34s cubic-bezier(0.16, 0.74, 0.25, 1.17);
+  animation: deal 0.32s ease-out;
+}
+@keyframes deal {
+  from {
+    translate: 0 -5px;
+    rotate: -1.8deg;
+    scale: 0.98;
+  }
+}
+article.swipeCard[data-moving] {
+  transition: none;
+  cursor: grabbing;
+  will-change: transform;
+}
+.coverScene {
+  position: relative;
+  height: clamp(108px, 10vw, 141px);
+  background: var(--sky);
+  overflow: hidden;
+}
+.scene {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.companyMark {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--inkArt);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+  position: absolute;
+  top: 18%;
+  left: 5%;
+  max-width: 85%;
+  line-height: 1.1;
+}
+.companyMark .logo,
+.companyMark > span {
+  height: 43px;
+  width: 43px;
+  border-radius: 13px;
+  box-shadow:
+    0 1px 4px #1b173520,
+    0 0 0 1px #ffffff80;
+}
+.companyMark > span {
+  display: grid;
+  place-items: center;
+  background: white;
+  flex: none;
+}
+.swipeBody {
+  padding: 20px 5% 13px;
+}
+.swipeBody h2 {
+  font: 520 clamp(26px, 2.55vw, 35px)/1.1 var(--display);
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.swipeBody p {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 12px 0 3px;
+  max-width: 64ch;
+  line-height: 1.5;
+}
+.jobFacts,
+.jobFacts span,
+.decisions,
+.deckFoot,
+.swipeTip {
+  display: flex;
+  align-items: center;
+}
+.jobFacts {
+  font-size: 13px;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  margin: 9px 0 8px;
+  color: #344e44;
+}
+.jobFacts span {
+  gap: 5px;
+}
+.jobFacts span + span:before {
+  content: "";
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #83988c;
+  margin-right: 5px;
+}
+.gestureLabel {
+  position: absolute;
+  top: 17%;
+  right: 6%;
+  padding: 8px 20px;
+  color: #136846;
+  background: #f0fff5ed;
+  border: 2px solid;
+  border-radius: 9px;
+  font-size: 20px;
+  font-weight: 800;
+  transform: rotate(6deg);
+  text-transform: uppercase;
+}
+.gestureLabel.pass {
+  left: 6%;
+  right: auto;
+  color: #ab3928;
+  transform: rotate(-6deg);
+}
+.gestureLabel.apply {
+  left: 50%;
+  right: auto;
+  top: 63%;
+  translate: -50% 0;
+  color: #2153a3;
+  background: #eff8ff;
+}
+.decisions {
+  justify-content: center;
+  gap: 14px;
+  margin: 24px auto 6px;
+}
+.decisions button {
+  min-height: 47px;
+  border: 1px solid var(--rule);
+  border-radius: 26px;
+  padding: 0 24px;
+  background: white;
+  box-shadow: 0 3px 6px #2244320a;
+}
+.decisions button:hover {
+  background: var(--pale);
+}
+.decisions button:first-child svg {
+  color: #aa4f3b;
+}
+.decisions button.raise {
+  background: var(--green);
+  color: white;
+  padding: 0 34px;
+  box-shadow: 0 4px 10px #15553e24;
+}
+.decisions button.raise:hover {
+  background: #0b402d;
+}
+.deckFoot {
+  justify-content: center;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--muted);
+  min-height: 36px;
+}
+.swipeTip {
+  gap: 4px;
+}
+.swipeTip svg {
+  height: 14px;
+  width: 14px;
+}
+.deckEnd {
+  text-align: center;
+  padding: 38px 12px;
+}
+.deckEnd > * + * {
+  margin-top: 10px;
+}
+.decisionNote {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  max-width: 52%;
+}
+.demoRail {
+  background: #194834;
+  color: white;
+  font-size: 13px;
+}
+.demoRail .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 38px;
+  gap: 6px;
+}
+.demoRail a {
+  color: #ffefba;
+  min-height: 38px;
+  font-weight: 650;
+}
+.demoRail a:hover {
+  text-decoration: underline;
+}
+.boardHome .hero {
+  padding: 28px 36px;
+  margin: 22px 0 15px;
+}
+.boardHome .hero h1 {
+  font-size: clamp(34px, 3.4vw, 47px);
+}
+.boardHome .hero p {
+  margin: 4px 0 14px;
+  font-size: 15px;
+}
+.boardHome .flight {
+  width: 39%;
+  top: 6%;
+}
+.boardHome .tabs {
+  margin-bottom: 6px;
+}
+.boardHome .layout > aside > h2 {
+  margin-bottom: 12px;
+}
+.boardHome .tabs .toggleView {
+  margin-left: auto;
+  min-width: 32px;
+  justify-content: center;
+}
+@media (max-width: 720px) {
+  .boardHome .hero {
+    padding: 19px 16px 16px;
+    margin: 13px 0 7px;
+    background-image: linear-gradient(90deg, #eaf6ed 10%, #ecf5eac9 56%, #ecf5ea26), url(/valley.png);
+    background-size:
+      cover,
+      auto 100%;
+  }
+  .boardHome .hero h1 {
+    font-size: clamp(24px, 6.9vw, 33px);
+  }
+  .boardHome .hero p {
+    font-size: 13px;
+    margin-bottom: 8px;
+  }
+  .boardHome .hero .primary {
+    min-height: 34px;
+  }
+  .boardHome .flight {
+    display: none;
+  }
+  .boardHome .tabs .toggleView {
+    margin: 0;
+    min-width: 24px;
+  }
+  .boardHome .tabs button {
+    font-size: 13px;
+  }
+  .demoRail {
+    font-size: 12px;
+  }
+  .demoRail a {
+    gap: 4px;
+  }
+  .deck {
+    margin-top: -6px;
+  }
+  .deckStage {
+    width: 89%;
+    margin-top: 25px;
+  }
+  .swipeBody {
+    padding: 16px 17px 8px;
+  }
+  .swipeBody p {
+    font-size: 13px;
+    line-height: 1.4;
+    margin: 8px 0 1px;
+  }
+  .jobFacts {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .jobFacts span + span:before {
+    margin-right: 1px;
+  }
+  .companyMark {
+    top: 14%;
+    font-size: 17px;
+    gap: 8px;
+  }
+  .companyMark .logo,
+  .companyMark > span {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .coverScene {
+    height: 94px;
+  }
+  .decisions {
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .decisions button,
+  .decisions button.raise {
+    padding: 0 14px;
+    font-size: 14px;
+    gap: 6px;
+  }
+  .deckFoot {
+    font-size: 12px;
+    gap: 9px;
+  }
+}
+@media (max-width: 370px) {
+  .decisions button,
+  .decisions button.raise {
+    padding: 0 10px;
+  }
+  .demoRail {
+    font-size: 11px;
+  }
+  .boardHome .tabs button {
+    font-size: 12px;
+  }
+  .swipeTip svg {
+    display: none;
+  }
+  .deckFoot {
+    font-size: 11px;
+  }
+}
+@media (min-width: 841px) and (max-height: 835px) {
+  body:has(.boardHome) header .nav {
+    min-height: 62px;
+  }
+  .boardHome .hero {
+    margin: 16px 0 8px;
+    padding: 18px 32px;
+  }
+  .boardHome .hero .primary {
+    min-height: 37px;
+  }
+  .boardHome .hero p {
+    margin-bottom: 6px;
+  }
+  .boardHome .flight {
+    top: 2%;
+    width: 34%;
+  }
+  .boardHome .coverScene {
+    height: 112px;
+  }
+  .boardHome .deckStage {
+    margin-top: 32px;
+  }
+  .boardHome .decisions {
+    margin-top: 21px;
+  }
+}
+@media (max-width: 720px) {
+  .boardHome .jobFacts {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 5px 12px;
+  }
+  .boardHome .jobFacts span:nth-child(3):before {
+    display: none;
+  }
+}

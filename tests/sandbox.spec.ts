@@ -44,7 +44,8 @@ test("Import a previous answer, download the receipt and start fresh", async ({
   await tap("Reset demo");
   await tap("Start fresh");
   await expect(page.getByText("0 saved answers")).toBeVisible();
-  await expect(page.locator(".job")).toHaveCount(2);
+  await tap("List view");
+  await expect(page.locator(".job")).toHaveCount(4);
   await tap("Ask Folio");
   await page.getByLabel("Ask a question").fill("Any remote openings?");
   await tap("Send message");

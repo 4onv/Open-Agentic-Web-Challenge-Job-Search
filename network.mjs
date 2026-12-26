@@ -2,7 +2,7 @@ export function documents(employer, peer) {
   const name = employer ? "recruiting" : "folio";
   const action = employer ? "read_questions" : "read_workspace";
   const description = employer
-    ? "Return current application requirements for both openings."
+    ? "Return current application requirements for all openings."
     : "Check current roles, draft status, and reusable project answers.";
   const manifest = {
     brand: employer ? "Hiring desk" : "Folio",
@@ -94,7 +94,7 @@ export function respond({ messages, tools, model }) {
           (!open || j.status === "Open roles") &&
           (!/remote/i.test(text) || j.mode === "Remote") &&
           (!/hybrid/i.test(text) || j.mode === "Hybrid") &&
-          (!/forma|sundial/i.test(text) ||
+          (!/forma|sundial|grove|harbor/i.test(text) ||
             text.toLowerCase().includes(j.company.toLowerCase())),
       );
       message.content = matches.length

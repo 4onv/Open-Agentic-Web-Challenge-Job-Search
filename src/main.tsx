@@ -1,3 +1,5 @@
+import { Deck } from "./Deck";
+import { List, Layers } from "lucide-react";
 import { Packet, Flight, Walkthrough, download } from "./paper";
 import { Directory } from "./discovery";
 import { catalogURL, resetSandbox, hosted } from "./runtime";
@@ -70,6 +72,7 @@ function JobMeta({ job }: { job: Job }) {
   );
 }
 function Student({ jobs }: { jobs: Job[] }) {
+  const [cards, displayCards] = useState(true);
   const [state, set] = useState(initial),
     [page, open] = useState(""),
     [id, pick] = useState("forma"),
@@ -217,6 +220,14 @@ function Student({ jobs }: { jobs: Job[] }) {
   const hour = new Date().getHours();
   return (
     <>
+      <div className="demoRail" role="region" aria-label="Choose workspace">
+        <div className="wrap">
+          <span>Demo · Fictional jobs</span>
+          <a href="./workspace/">
+            My workspace · Real jobs <ArrowRight size={15} />
+          </a>
+        </div>
+      </div>
       <Header
         name={state.profile.name}
         open={(p) => {
@@ -224,7 +235,7 @@ function Student({ jobs }: { jobs: Job[] }) {
           open(p);
         }}
       />
-      <main className="wrap">
+      <main className="wrap boardHome">
         <section className="hero">
           <Flight />
           <h1>
@@ -268,55 +279,90 @@ function Student({ jobs }: { jobs: Job[] }) {
                   {list(t).length > 0 && <span>{list(t).length}</span>}
                 </button>
               ))}
+              {tab === "Open roles" && (
+                <button
+                  className="toggleView"
+                  onClick={() => displayCards(!cards)}
+                  aria-label={cards ? "List view" : "Swipe view"}
+                  title={cards ? "List view" : "Swipe view"}
+                >
+                  {cards ? <List size={20} /> : <Layers size={20} />}
+                </button>
+              )}
             </div>
-            {list(tab).map((j) => {
-              const marked = state.bookmarks.includes(j.id);
-              return (
-                <article className="panel job" key={j.id}>
-                  <div className="row">
-                    <Logo id={j.id} />
-                    <div className="identity">
-                      <h2>
-                        <button onClick={() => activate(j)}>{j.title}</button>
-                      </h2>
-                      <div>
-                        {j.company}
-                        <span className="mode">{j.mode}</span>
+            {cards && tab === "Open roles" && n > 0 ? (
+              <Deck
+                key={list(tab)
+                  .map((j) => j.id)
+                  .join("-")}
+                cards={list(tab).map((j) => ({
+                  ...j,
+                  visual: jobs.indexOf(j),
+                  details: [j.mode, j.term, j.length],
+                }))}
+                isSaved={(c) => state.bookmarks.includes(c.id)}
+                emblem={(c) => <Logo id={c.id} />}
+                apply={activate}
+                view={activate}
+                save={(c, on) =>
+                  store({
+                    ...state,
+                    bookmarks: on
+                      ? [...state.bookmarks, c.id]
+                      : state.bookmarks.filter((id) => id !== c.id),
+                  })
+                }
+              />
+            ) : (
+              list(tab).map((j) => {
+                const marked = state.bookmarks.includes(j.id);
+                return (
+                  <article className="panel job" key={j.id}>
+                    <div className="row">
+                      <Logo id={j.id} />
+                      <div className="identity">
+                        <h2>
+                          <button onClick={() => activate(j)}>{j.title}</button>
+                        </h2>
+                        <div>
+                          {j.company}
+                          <span className="mode">{j.mode}</span>
+                        </div>
                       </div>
+                      <button
+                        className="icon bookmark"
+                        aria-label={(marked ? "Unsave " : "Save ") + j.title}
+                        aria-pressed={marked}
+                        onClick={() =>
+                          store({
+                            ...state,
+                            bookmarks: marked
+                              ? state.bookmarks.filter((x) => x !== j.id)
+                              : [...state.bookmarks, j.id],
+                          })
+                        }
+                      >
+                        <Bookmark
+                          size={21}
+                          fill={marked ? "currentColor" : "none"}
+                        />
+                      </button>
                     </div>
-                    <button
-                      className="icon bookmark"
-                      aria-label={(marked ? "Unsave " : "Save ") + j.title}
-                      aria-pressed={marked}
-                      onClick={() =>
-                        store({
-                          ...state,
-                          bookmarks: marked
-                            ? state.bookmarks.filter((x) => x !== j.id)
-                            : [...state.bookmarks, j.id],
-                        })
-                      }
-                    >
-                      <Bookmark
-                        size={21}
-                        fill={marked ? "currentColor" : "none"}
-                      />
-                    </button>
-                  </div>
-                  <div className="jobbottom">
-                    <JobMeta job={j} />
-                    <button className="outline" onClick={() => activate(j)}>
-                      {state.receipts[j.id]
-                        ? "View receipt"
-                        : state.drafts[j.id]
-                          ? "Resume draft"
-                          : "View role"}
-                      <ArrowRight size={16} />
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
+                    <div className="jobbottom">
+                      <JobMeta job={j} />
+                      <button className="outline" onClick={() => activate(j)}>
+                        {state.receipts[j.id]
+                          ? "View receipt"
+                          : state.drafts[j.id]
+                            ? "Resume draft"
+                            : "View role"}
+                        <ArrowRight size={16} />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })
+            )}
             {!list(tab).length && (
               <div className="panel empty">
                 <BriefcaseBusiness />

@@ -169,8 +169,17 @@ function site(port, employer) {
       }
       if (method !== "GET" && method !== "HEAD")
         return send({ error: "Unknown action" }, 405);
-      const file = path === "/" || path === "/" + name ? "/index.html" : path;
-      if (!/^\/(index\.html|[\w-]+\.svg|assets\/[\w.-]+)$/.test(file))
+      const file =
+        !employer && path === "/workspace/"
+          ? "/workspace/index.html"
+          : path === "/" || path === "/" + name
+            ? "/index.html"
+            : path;
+      if (
+        !/^\/((?:workspace\/)?index\.html|valley\.png|[\w-]+\.svg|assets\/[\w.-]+)$/.test(
+          file,
+        )
+      )
         return send({ error: "Unknown page" }, 404);
       const content = await readFile("dist" + file);
       res.writeHead(200, {

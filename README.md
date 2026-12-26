@@ -7,6 +7,20 @@ A co-op student can reuse an answer across two applications and decide exactly w
 - GitHub Pages hosts the student workspace and [employer site](https://4onv.github.io/Open-Agentic-Web-Challenge-Job-Search/employer/) in separate paths. Open **Employer view** from the student tab in the same browser. Both pages publish their own network and load the job questions from the employer path. The read-only action bridge returns the selected employer’s current fields after permission. It exposes no submit operation, résumé text or applicant answers. The inbox and form changes live in that browser. Each tester has their own sandbox. Use **Reset demo** to start over.
 - For a separate server receiving approved applications, run the two local sites below. The local employer writes approved fields to SQLite. Both modes are simulations with fictional organizations.
 
+## My workspace
+
+[Open the real-job workspace](https://4onv.github.io/Open-Agentic-Web-Challenge-Job-Search/workspace/) or use the link at the top of the practice demo. The public site hosts the app. Each visitor keeps a separate browser workspace. Nothing syncs to the Windows launcher, a team inbox or another device.
+
+1. Try a temporary session, or set a passphrase to encrypt and save your profile, résumé, answers and job tracker in this browser. Keep your passphrase. There is no reset service.
+2. In **Discover jobs**, choose a Greenhouse board or paste its public URL. Search the returned roles locally. Swipe left to pass, right to shortlist or up to prepare an application. Buttons and the focused card’s arrow keys offer the same actions. Undo reverses the last pass or save. **Add job** accepts a direct Greenhouse job URL or a manually entered employer posting and form address.
+3. Reuse saved examples, edit the documents and use **Save changes**. Uploading a résumé extracts text locally. Keep your original file. Export individual documents as text or use **Print / PDF**. Protect downloaded files and clipboard contents.
+4. Review refreshes the [Greenhouse posting](https://docs.greenhouse.io/job-board.html). Changes require another review. Closed or unavailable listings block handoff. For manual entries, check the source, copy any updates and verify the destination yourself. Confirm the exact URL before opening the employer form. No résumé, answer or profile is attached. Complete authentication, uploads and submission on the employer’s site.
+5. Use **Track status** after submitting. Applied requires separate confirmation. History records self-reported status and handoff times. A handoff proves only that you approved opening a link.
+
+**Storage and privacy.** Greenhouse requests contain the public board and job identifier. The personal pages never send document text to chat or the practice demo. Site data can be cleared or evicted. Lock after use. Reloading locks a saved workspace and discards a temporary session. The idle limit is 30 minutes. Save before you leave.
+
+In **Storage**, download an encrypted backup. To move to a new browser, select **Restore from backup** and enter the original passphrase. Restore requires a browser without a saved workspace. Backups contain the saved records only. Temporary sessions can be converted to saved workspaces if this browser has none. The encryption key stays in memory while unlocked. Use a trusted browser and device. Anyone controlling your active tab or the code served by the site could access an unlocked session.
+
 ## Run locally
 
 Use Node.js 24 or newer and npm. From this folder run
@@ -38,7 +52,7 @@ Open [Folio](http://127.0.0.1:4173/). Use **Employer view** in the header to pai
 
 ## Verification
 
-`npm test` runs the form and network tests. With both sites running and Chrome installed, run `npx playwright test tests/flow.spec.ts` for desktop and touch workflows. To check the two sites with the challenge checker from its own repository, run
+Run `npm run journey` for the browser workflows, including swipe directions, encrypted backup and restore, conflicting tabs and simulated posting changes. The tests use fictional personal data and intercept employer requests. `npm test` runs the form and network tests. With both sites running and Chrome installed, run `npx playwright test tests/flow.spec.ts` for desktop and touch workflows. To check the two sites with the challenge checker from its own repository, run
 
 ```sh
 node conformance/check_site.mjs http://127.0.0.1:4173/ --local-site

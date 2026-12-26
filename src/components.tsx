@@ -31,6 +31,29 @@ import {
 import { importResume, type Profile, type State } from "./model";
 
 export function Logo({ id }: { id: string }) {
+  if (id === "grove" || id === "harbor")
+    return (
+      <svg
+        className="logo"
+        viewBox="0 0 48 48"
+        aria-hidden="true"
+        style={{ background: id === "grove" ? "#c2eccd" : "#1d5798" }}
+      >
+        {id === "grove" ? (
+          <path
+            d="M8 24Q8 8 24 8V24Q24 8 40 8Q40 24 24 24V40Q8 40 8 24M24 40Q24 24 40 24Q40 40 24 40"
+            fill="#174e38"
+          />
+        ) : (
+          <path
+            d="M7 24Q15 10 24 24T41 24M7 34Q15 20 24 34T41 34"
+            stroke="white"
+            fill="none"
+            strokeWidth="4"
+          />
+        )}
+      </svg>
+    );
   return id === "forma" ? (
     <svg className="logo forma" viewBox="0 0 48 48" aria-hidden>
       <path
@@ -68,10 +91,7 @@ export function Header({
   return (
     <header>
       <div className="wrap nav">
-        <a
-          className="brand"
-          href={(employer ? desk : board) + "/"}
-        >
+        <a className="brand" href={(employer ? desk : board) + "/"}>
           <svg width="31" height="35" viewBox="0 0 34 38" aria-hidden="true">
             <path
               fill="currentColor"
