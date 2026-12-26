@@ -2,11 +2,9 @@ import { test, expect } from "@playwright/test";
 const root = (process.env.SITE_URL || "http://127.0.0.1:4173/").replace(/\/?$/, "/");
 test.use({ launchOptions: { channel: "chrome" }, reducedMotion: "reduce" });
 test.setTimeout(140000);
-test.describe("Touch on the job gallery", () => {
+test.describe("Company gallery", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test("manual gestures and a closed posting recover without a false application", async ({
-    page,
-  }) => {
+  test("a swipe has no effect and a closed posting can be retried", async ({ page }) => {
     let closed = true,
       reads = 0;
     await page.route("https://boards-api.greenhouse.io/**", (route) => {
@@ -28,7 +26,7 @@ test.describe("Touch on the job gallery", () => {
     await page.goto(root + "workspace/");
     const button = (name: string) => page.getByRole("button", { name, exact: true });
     await expect(button("Play gallery")).toBeVisible();
-    const box = (await page.locator(".covers").boundingBox())!;
+    const box = (await page.locator(".showroom").boundingBox())!;
     const touch = await page.context().newCDPSession(page);
     for (let i = 0; i < 6; i++)
       await touch.send("Input.dispatchTouchEvent", {
@@ -36,16 +34,23 @@ test.describe("Touch on the job gallery", () => {
         touchPoints: [{ x: box.x + box.width / 2 - i * 18, y: box.y + box.height / 2 }],
       });
     await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await expect(page.locator(".jog")).toContainText("Stripe");
-    await button("Next job").press("ArrowLeft");
-    await expect(page.locator(".jog")).toContainText("Figma");
+    const orbit = page.locator(".orbit");
+    await expect(orbit).toHaveCSS("animation-play-state", "paused");
+    await expect(page.locator(".showroom button")).toHaveCount(0);
+    await button("Play gallery").click();
+    await expect(orbit).toHaveCSS("animation-play-state", "running");
+    await button("Pause gallery").click();
     expect(reads).toBe(0);
-    await page.locator(".caption").click();
+    const preview = async () => {
+      await page.locator(".directoryOpen").click();
+      await button("Figma").click();
+    };
+    await preview();
     await expect(page.getByRole("alert")).toBeVisible();
     await expect(button("Use this job")).toBeDisabled();
     await button("Close").click();
     closed = false;
-    await page.locator(".caption").click();
+    await preview();
     await button("Use this job").click();
     await button("Try without saving").click();
     await button("Prepare application").click();
@@ -107,4 +112,35 @@ test("multi-board recovery, deduplication, private filters and saved searches af
   expect(calls.every((url) => /\/boards\/(figma|stripe)\/jobs$/.test(url))).toBeTruthy();
   await button("Delete saved search 1").click();
   await expect(button("Save search")).toBeEnabled();
+});
+
+test("the company ring rotates independently and the directory uses official destinations", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(root + "workspace/");
+  const ring = page.locator(".orbit");
+  const transform = () => ring.evaluate((el) => getComputedStyle(el).transform);
+  const initial = await transform();
+  await expect.poll(transform).not.toBe(initial);
+  await page.getByRole("button", { name: "Pause gallery" }).click();
+  await expect(ring).toHaveCSS("animation-play-state", "paused");
+  const paused = await transform();
+  await page.waitForTimeout(300);
+  expect(await transform()).toBe(paused);
+  await expect(ring).toContainText("LinkedIn");
+  await expect(ring).toContainText("Mango");
+  await page.getByRole("button", { name: "Play gallery" }).click();
+  await expect.poll(transform).not.toBe(paused);
+  await page.locator(".directoryOpen").click();
+  for (const [name, url] of [
+    ["LinkedIn", "https://careers.linkedin.com/"],
+    ["Mango", "https://jobs.mango.com/en/work"],
+  ]) {
+    await page.getByRole("searchbox").fill(name);
+    await expect(page.getByRole("link", { name: new RegExp(name + " careers") })).toHaveAttribute(
+      "href",
+      url,
+    );
+  }
 });

@@ -490,7 +490,8 @@ dialog.packetDialog[open] {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  * {
+  /* The company ring starts paused and supports explicit playback. */
+  *:not(.orbit) {
     animation: none !important;
   }
 }
