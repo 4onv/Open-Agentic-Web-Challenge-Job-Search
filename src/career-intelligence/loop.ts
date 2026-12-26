@@ -4,7 +4,13 @@ import { asksOwnContribution, normalize } from "./guards";
 import { assemble, checkAnswer, type Confirmed } from "./local";
 import { LIMITS, type Fact } from "./types";
 
-export type Requirement = { id: string; question: string; limit: number; personal?: boolean };
+export type RequirementText = { id: string; question: string; limit: number; personal?: boolean };
+/** `version` comes from the host's ledger (`syncRequirements`), never from the employer. */
+export type Requirement = RequirementText & { version: number };
+export type Ledger = {
+  last: number;
+  entries: { id: string; content: string; version: number }[];
+};
 export type Link = {
   requirementId: string;
   revision: string;
@@ -25,8 +31,14 @@ export type Answer = {
   approval?: Approval;
 };
 export type AskReason =
-  "no_evidence" | "no_match" | "missing_contribution" | "over_limit" | "check_failed";
-export type BlockReason = "invalid_requirement" | "duplicate_requirement" | "unsafe_question";
+  | "no_evidence"
+  | "no_match"
+  | "missing_contribution"
+  | "over_limit"
+  | "check_failed"
+  | "conflicting_records";
+export type BlockReason =
+  "invalid_requirement" | "duplicate_requirement" | "unsafe_question" | "invalid_version";
 export type Stale = "requirement_changed" | "requirement_removed" | "evidence_changed";
 
 type Base = { requirementId: string };
@@ -60,13 +72,49 @@ export type AgentStatus =
 
 const clean = (text: string) => text.normalize("NFC").replace(/\s+/g, " ").trim();
 
-/** Exact canonical form, not a hash, so an employer cannot craft a collision. Local only. */
+const isVersion = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) > 0;
+
+const contentOf = (r: RequirementText) =>
+  JSON.stringify([clean(r.question), r.limit, r.personal === true]);
+
+/**
+ * Exact canonical form, not a hash, so an employer cannot craft a collision. Local only.
+ * The version keeps a reverted or re-added question from matching old records.
+ */
 export function revisionOf(requirement: Requirement): string {
-  return JSON.stringify([
-    clean(requirement.question),
-    requirement.limit,
-    requirement.personal === true,
-  ]);
+  if (!isVersion(requirement.version)) throw Error("A ledger version is required.");
+  return JSON.stringify([requirement.version, contentOf(requirement)]);
+}
+
+/**
+ * Gives each question a version from one counter that only rises. An unchanged question keeps
+ * its version; an edited, new or re-added one gets a number never used before. Pass `null`
+ * only when there are no saved links or answers. A damaged ledger throws.
+ */
+export function syncRequirements(
+  ledger: Ledger | null,
+  incoming: RequirementText[],
+): { ledger: Ledger; requirements: Requirement[] } {
+  const previous = ledger ?? { last: 0, entries: [] };
+  const known = new Map(previous.entries.map((e) => [e.id, e]));
+  if (
+    !(previous.last === 0 || isVersion(previous.last)) ||
+    known.size !== previous.entries.length ||
+    !previous.entries.every((e) => isVersion(e.version) && e.version <= previous.last)
+  )
+    throw Error("The requirement ledger is damaged. Discard saved links and approvals.");
+
+  let last = previous.last;
+  const entries: Ledger["entries"] = [];
+  const requirements = incoming.map((r) => {
+    const repeated = incoming.filter((other) => other.id === r.id).length > 1;
+    const content = contentOf(r);
+    const before = known.get(r.id);
+    const version = !repeated && before?.content === content ? before.version : ++last;
+    if (!repeated) entries.push({ id: r.id, content, version });
+    return { ...r, version };
+  });
+  return { ledger: { last, entries }, requirements };
 }
 
 const evidenceOf = (facts: Confirmed[]) =>
@@ -94,6 +142,7 @@ function blocked(r: Requirement, all: Requirement[]): BlockReason | null {
     r.limit <= LIMITS.maxChars;
   if (!valid) return "invalid_requirement";
   if (all.filter((other) => other?.id === r.id).length > 1) return "duplicate_requirement";
+  if (!isVersion(r.version)) return "invalid_version";
   return unsafe(r.question) ? "unsafe_question" : null;
 }
 
@@ -133,6 +182,8 @@ function followUp(reason: AskReason, r: Requirement) {
   const about = "\u201c" + clean(r.question).slice(0, 100) + "\u201d";
   if (reason === "missing_contribution")
     return `For ${about}: what did you personally do? Save one short example starting with \u201cI\u201d.`;
+  if (reason === "conflicting_records")
+    return `Two saved records for ${about} disagree. Confirm which examples answer it, then review the answer again.`;
   if (reason === "over_limit")
     return `Choose fewer examples, or confirm a shorter one, to fit ${r.limit} characters.`;
   return `Which experience of yours answers ${about}? Save one short example in your own words.`;
@@ -157,7 +208,12 @@ function problemWith(r: Requirement, text: string, chosen: Confirmed[]) {
   );
 }
 
-function stepFor(r: Requirement, facts: Confirmed[], link?: Link, answer?: Answer): Step {
+/** Identical records count once. Records that differ are a conflict, whatever their order. */
+function distinct<T>(rows: T[], key: (row: T) => unknown) {
+  return [...new Map(rows.map((row) => [JSON.stringify(key(row)), row])).values()];
+}
+
+function stepFor(r: Requirement, facts: Confirmed[], links: Link[], answers: Answer[]): Step {
   const requirementId = r.id;
   const ask = (reason: AskReason, text = followUp(reason, r)): Step => ({
     requirementId,
@@ -165,6 +221,9 @@ function stepFor(r: Requirement, facts: Confirmed[], link?: Link, answer?: Answe
     reason,
     followUp: text,
   });
+  const matches = distinct(links, (l) => [l.factIds, l.evidence]);
+  if (matches.length > 1) return ask("conflicting_records");
+  const link = matches[0];
   const chosen = link && linkedFacts(link, facts);
   if (!chosen) {
     if (!facts.length) return ask("no_evidence");
@@ -179,7 +238,16 @@ function stepFor(r: Requirement, facts: Confirmed[], link?: Link, answer?: Answe
     return ask("missing_contribution");
   const factIds = chosen.map((f) => f.id);
 
-  if (answer?.text.trim()) {
+  const drafts = distinct(
+    answers.filter((a) => a.text.trim()),
+    ({ text, approval: a }) => [
+      text,
+      a && [a.requirementId, a.revision, a.text, a.evidence, a.attestedUnverified],
+    ],
+  );
+  if (drafts.length > 1) return ask("conflicting_records");
+  const answer = drafts[0];
+  if (answer) {
     const result = audit(answer.text, chosen, factIds);
     const problem = problemWith(r, answer.text, chosen);
     const ok = answer.approval;
@@ -236,7 +304,7 @@ export function nextStep(
     if (bad) return { requirementId: String(r?.id ?? ""), kind: "blocked", reason: bad };
     const revision = revisionOf(r);
     const current = <T extends { requirementId: string; revision: string }>(rows: T[]) =>
-      rows.filter((x) => x.requirementId === r.id && x.revision === revision).at(-1);
+      rows.filter((x) => x.requirementId === r.id && x.revision === revision);
     return stepFor(r, confirmed, current(links), current(answers));
   });
   // A repeated ID is one problem, reported once.
@@ -251,6 +319,41 @@ export function nextStep(
     steps: unique,
     next: [...open].sort((a, b) => order[a.kind] - order[b.kind])[0] ?? null,
     stale,
+  };
+}
+
+/**
+ * Run after every change to questions or facts and save the result in the same write.
+ * Links that no longer hold are deleted and their approvals removed for good, so restoring
+ * an old fact cannot bring either back. Answer text is kept.
+ */
+export function prune(
+  requirements: Requirement[],
+  facts: Fact[],
+  links: Link[],
+  answers: Answer[],
+): { links: Link[]; answers: Answer[] } {
+  const confirmed = usable(facts);
+  const current = (requirementId: string, revision: string) =>
+    requirements.some(
+      (r) => r.id === requirementId && !blocked(r, requirements) && revisionOf(r) === revision,
+    );
+  const kept = links.filter(
+    (l) => current(l.requirementId, l.revision) && linkedFacts(l, confirmed),
+  );
+  return {
+    links: kept,
+    answers: answers.map(({ approval, ...answer }) =>
+      approval &&
+      kept.some(
+        (l) =>
+          l.requirementId === approval.requirementId &&
+          l.revision === approval.revision &&
+          l.evidence === approval.evidence,
+      )
+        ? { ...answer, approval }
+        : answer,
+    ),
   };
 }
 
@@ -315,7 +418,10 @@ export function approveAnswer(
   };
 }
 
-/** For an agent: positions and fixed status words only. No IDs, text or links from either side. */
+/**
+ * For an agent: positions and fixed status words only. No IDs, text or links from either side.
+ * A `ref` is valid for this snapshot only. Never store one or use it to address a later call.
+ */
 export function agentStatus(plan: Plan, consent: { granted: boolean }): AgentStatus {
   if (consent?.granted !== true) return { status: "consent_required" };
   return {
