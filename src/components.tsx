@@ -92,15 +92,7 @@ export function Header({
     <header>
       <div className="wrap nav">
         <a className="brand" href={(employer ? desk : board) + "/"}>
-          <svg width="31" height="35" viewBox="0 0 34 38" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M2 3 33 1 22 12 12 13 12 17 24 16 16 25 12 25 12 32 2 37Z"
-            />
-            <path fill="#76ab92" d="m2 3 10 10L33 1Z" />
-            <path fill="#f9fbf9" d="m2 3 10 9L33 1 12 14Z" />
-          </svg>
-          <span>Folio</span>
+          <img src={board+"/wordmark.svg"} alt="Folio" width="86" height="34"/>
         </a>
         {!employer && (
           <nav>

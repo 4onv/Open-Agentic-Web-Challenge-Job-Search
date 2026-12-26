@@ -37,6 +37,18 @@ const schema = z.object({
   }),
   bank: z.array(answer),
   jobs: z.array(job),
+  searches: z
+    .array(
+      z.object({
+        boards: z
+          .array(z.string().regex(/^[\w-]{1,80}$/))
+          .min(1)
+          .max(6),
+        query: z.string().max(150),
+      }),
+    )
+    .max(12)
+    .optional(),
 });
 const encoder = new TextEncoder();
 const magic = encoder.encode("FOLIO-1");
@@ -119,7 +131,11 @@ async function encrypt(key: CryptoKey, salt: Uint8Array<ArrayBuffer>, state: Sta
   if (clear.length > maxBytes - payloadOffset - 16)
     throw Error("Workspace exceeds 24 MB. Shorten the documents or remove old entries.");
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: magic }, key, clear);
+  const data = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: magic },
+    key,
+    clear,
+  );
   const bytes = new Uint8Array(payloadOffset + data.byteLength);
   bytes.set(magic);
   bytes.set(salt, saltOffset);

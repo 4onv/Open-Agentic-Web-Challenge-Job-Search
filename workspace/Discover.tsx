@@ -1,74 +1,18 @@
 import { useState, useRef, useEffect } from "react";
 import { ArrowRight, BriefcaseBusiness, Search } from "lucide-react";
-import { Deck, type Card } from "../src/Deck";
+import { Deck } from "../src/Deck";
 import { type Role, newJob, posting, readRole, stamp, type State } from "./workspace";
 
-type Listing = Card & { source: string };
-type FeedJob = {
-  id: number;
-  title: string;
-  location?: { name: string };
-  company_name?: string;
-  updated_at?: string;
-};
+import { collect, type Listing } from "./boards";
+import { Directory, CompanyBadge } from "./Gallery";
 
-function boardName(value: string) {
-  const input = value.trim();
-  const path = input.match(/^https:\/\/(?:job-)?boards\.greenhouse\.io\/([\w-]+)(?:[/?#]|$)/i);
-  const token = path?.[1] || input;
-  if (!/^[\w-]{1,80}$/.test(token))
-    throw Error("Enter the board name or a Greenhouse board URL. For other sites, use Add job.");
-  return token;
-}
-
-async function fetchBoard(value: string): Promise<Listing[]> {
-  const token = boardName(value);
-  const res = await fetch("https://boards-api.greenhouse.io/v1/boards/" + token + "/jobs", {
-    credentials: "omit",
-    referrerPolicy: "no-referrer",
-    redirect: "error",
-    signal: AbortSignal.timeout(12000),
-  });
-  if (!res.ok)
-    throw Error(
-      res.status === 404
-        ? "Board not found. Check its Greenhouse address."
-        : "The board is unavailable. Try again later.",
-    );
-  const { jobs } = await res.json();
-  if (!Array.isArray(jobs)) throw Error("Could not read the job board.");
-  return jobs
-    .filter((j) => Number.isSafeInteger(j.id) && typeof j.title === "string")
-    .map((job: FeedJob, i) => {
-      const source = "https://job-boards.greenhouse.io/" + token + "/jobs/" + job.id;
-      const locations = (job.location?.name || "").split(/\s+[•;]\s+/);
-      const updated = Date.parse(job.updated_at || "");
-      const details = Number.isFinite(updated)
-        ? [
-            "Updated " +
-              new Date(updated).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
-          ]
-        : [];
-      return {
-        id: source,
-        source,
-        title: job.title,
-        company: job.company_name || token,
-        location:
-          locations.slice(0, 2).join(" · ") +
-          (locations.length > 2 ? " +" + (locations.length - 2) : ""),
-        description: locations.length > 2 ? locations.slice(2).join(" · ") : "",
-        details,
-        visual: i % 4,
-      };
-    });
-}
-
-function PostingDialog({
+export function PostingDialog({
+  label = "Prepare application",
   card,
   close,
   prepare,
 }: {
+  label?: string;
   card: Listing;
   close: () => void;
   prepare: () => Promise<void>;
@@ -96,7 +40,7 @@ function PostingDialog({
   return (
     <dialog ref={dialog} className="posting" aria-label="Posting details" onCancel={close}>
       <div className="dialogHead">
-        <h2>{card.title}</h2>
+        <h2>{listing?.title || card.title}</h2>
         <button className="link" onClick={close}>
           Close
         </button>
@@ -127,27 +71,34 @@ function PostingDialog({
             }
           }}
         >
-          {opening ? "Checking…" : "Prepare application"}
+          {opening ? "Checking…" : label}
         </button>
       </footer>
     </dialog>
   );
 }
 export function Discover({
+  initial,
   state,
   save,
   go,
 }: {
+  initial?: Listing;
   state: State;
   save: (s: State) => Promise<boolean>;
   go: (path: string) => void;
 }) {
-  const [preview, inspect] = useState<Listing | null>(null);
+  const [preview, inspect] = useState<Listing | null>(initial ?? null);
   const [collapsed, collapse] = useState(false);
   const generation = useRef(0);
+  const controller = useRef<AbortController | null>(null);
+  const [sources, setSources] = useState<string[]>([]);
+  const [checked, mark] = useState("");
+  const [failed, report] = useState<string[]>([]);
   useEffect(
     () => () => {
       generation.current++;
+      controller.current?.abort();
     },
     [],
   );
@@ -157,33 +108,53 @@ export function Discover({
     [error, warn] = useState(""),
     [busy, wait] = useState(false),
     [board, name] = useState("");
-  async function load(value: string) {
+  async function load(value: string, refresh = false, term = "") {
     if (busy) return;
-    generation.current++;
+    const request = ++generation.current;
+    controller.current = new AbortController();
     wait(true);
     warn("");
+    report([]);
     edit(value);
-    show([]);
-    name("");
+    collapse(false);
+    search(term);
+    if (!refresh || value !== sources.join(", ")) {
+      show([]);
+      name("");
+      setSources([]);
+    }
     try {
-      const jobs = await fetchBoard(value);
-      show(jobs);
-      collapse(jobs.length > 0);
-      name(boardName(value));
-      search("");
-      if (!jobs.length) warn("No jobs on this board right now. Try another employer.");
-    } catch (e) {
-      warn(
-        e instanceof TypeError || e instanceof DOMException
-          ? "Connection failed. Retry or add a job manually."
-          : (e as Error).message,
+      const { jobs, failures, checked, tokens } = await collect(
+        value,
+        refresh,
+        controller.current.signal,
       );
+      if (request !== generation.current) return;
+      report(failures);
+      show(jobs);
+      setSources(tokens);
+      mark(new Date(checked).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+      collapse(jobs.length > 0);
+      const count = tokens.length - failures.length;
+      name(tokens.length === 1 ? tokens[0] : count + (count === 1 ? " board" : " boards"));
+      if (!jobs.length) warn("No jobs on these boards right now. Try another employer.");
+    } catch (e) {
+      if (request === generation.current) warn((e as Error).message);
     } finally {
-      wait(false);
+      if (request === generation.current) wait(false);
     }
   }
+  const searches = state.searches ?? [];
+  const currentSearch = searches.find(
+    (s) => s.query === query.trim() && s.boards.join() === sources.join(),
+  );
+  function removeSearch(index: number) {
+    return save({ ...state, searches: searches.filter((_, i) => i !== index) });
+  }
   function saved(card: Listing) {
-    return state.jobs.find((j) => j.source === card.source || posting(j.source)?.link === card.source);
+    return state.jobs.find(
+      (j) => j.source === card.source || posting(j.source)?.link === card.source,
+    );
   }
   async function choose(card: Listing, action: "save" | "apply" | "undo") {
     const version = generation.current;
@@ -209,7 +180,7 @@ export function Discover({
     if (action === "apply") go(job.id);
   }
   const matches = cards.filter((c) =>
-    (c.title + " " + c.location + " " + c.description)
+    (c.company + " " + c.title + " " + c.location + " " + c.description)
       .toLowerCase()
       .includes(query.trim().toLowerCase()),
   );
@@ -238,6 +209,11 @@ export function Discover({
         )}
         <aside className="panel surface">
           <h2>Choose a job board</h2>
+          <Directory
+            disabled={busy}
+            initial={sources}
+            onChoose={(tokens) => load(tokens.join(", "))}
+          />
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -248,7 +224,7 @@ export function Discover({
               Greenhouse board name or URL
               <input
                 required
-                placeholder="e.g. figma"
+                placeholder="e.g. figma, stripe"
                 value={input}
                 onChange={(e) => edit(e.target.value)}
               />
@@ -266,29 +242,82 @@ export function Discover({
             ))}
           </div>
           <p className="muted">
-            Greenhouse receives the public board name and job ID. Searches within the results stay in
-            this tab.
+            Greenhouse receives public board names and job IDs. Filters and saved searches stay in
+            this browser.
           </p>
+          {searches.length > 0 && (
+            <div className="savedSearches">
+              <h3>Saved searches</h3>
+              {searches.map(({ boards, query }, i) => (
+                <div key={i}>
+                  <button disabled={busy} onClick={() => load(boards.join(", "), true, query)}>
+                    {query || "All roles"} · {boards.join(", ")}
+                  </button>
+                  <button
+                    aria-label={"Delete saved search " + (i + 1)}
+                    onClick={() => removeSearch(i)}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
           {error && <p role="alert">{error}</p>}
         </aside>
         <section className="browsing">
+          {!!failed.length && (
+            <p className="notice" role="status">
+              Couldn’t load {failed.join(", ")}.{" "}
+              <button
+                className="link"
+                disabled={busy}
+                onClick={() => load(sources.join(", "), true, query)}
+              >
+                Retry boards
+              </button>
+            </p>
+          )}
           {board && cards.length > 0 && (
             <div className="searchBoard">
               <label>
-                Search {board} · {matches.length} roles
+                Search {board} · {matches.length} {matches.length === 1 ? "role" : "roles"}
                 <input
                   type="search"
+                  maxLength={150}
                   placeholder="Job title or location"
                   value={query}
                   onChange={(e) => search(e.target.value)}
                 />
               </label>
+              <div className="searchTools">
+                <span>Checked {checked}</span>
+                <button disabled={busy} onClick={() => load(sources.join(", "), true, query)}>
+                  Refresh
+                </button>
+                <button
+                  disabled={busy || !!currentSearch || searches.length >= 12}
+                  onClick={() =>
+                    save({
+                      ...state,
+                      searches: [{ boards: sources, query: query.trim() }, ...searches],
+                    })
+                  }
+                >
+                  {currentSearch
+                    ? "Search saved"
+                    : searches.length >= 12
+                      ? "12 searches saved"
+                      : "Save search"}
+                </button>
+              </div>
             </div>
           )}
           {matches.length ? (
             <Deck
-              key={board}
+              key={board + generation.current}
               cards={matches}
+              emblem={(card) => <CompanyBadge {...card} />}
               view={inspect}
               isSaved={(c) => !!saved(c)}
               apply={(c) => choose(c, "apply")}

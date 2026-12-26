@@ -543,3 +543,5 @@ dialog.packetDialog[open] {
     transform: scale(0.76) !important;
   }
 }
+
+header .brand img {width:clamp(66px,10vw,86px);height:auto}

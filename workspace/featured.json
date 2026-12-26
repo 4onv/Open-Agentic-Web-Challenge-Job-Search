@@ -1,0 +1,143 @@
+{
+  "date": "2026-12-26",
+  "roles": [
+    {
+      "company": "Figma",
+      "id": 6180005004,
+      "title": "Product Design Intern (2027)",
+      "place": "San Francisco, CA"
+    },
+    {
+      "company": "Stripe",
+      "id": 8332683,
+      "title": "Product Design Intern",
+      "place": "Toronto"
+    },
+    {
+      "company": "Airbnb",
+      "id": 8506861,
+      "title": "Data Science Intern, Guest & Host (PhD)",
+      "place": "San Francisco, CA"
+    },
+    {
+      "company": "Discord",
+      "id": 8942144002,
+      "title": "Data Engineer",
+      "place": "San Francisco Bay Area"
+    },
+    {
+      "company": "Vercel",
+      "id": 6179794004,
+      "title": "IT Operations Engineer",
+      "place": "Hybrid - New York City"
+    },
+    {
+      "company": "Duolingo",
+      "id": 8888848002,
+      "title": "Data Scientist, Intern (PhD)",
+      "place": "New York, NY"
+    },
+    {
+      "company": "Cloudflare",
+      "id": 8245197,
+      "title": "Software Engineer Intern (2027)",
+      "place": "In-Office"
+    },
+    {
+      "company": "Reddit",
+      "id": 8282760,
+      "title": "Analytics Engineer",
+      "place": "Remote - United States"
+    },
+    {
+      "company": "Pinterest",
+      "id": 8140169,
+      "title": "PhD Data Science Internship 2027 (USA)",
+      "place": "San Francisco, CA, US"
+    },
+    {
+      "company": "Lyft",
+      "id": 8817900002,
+      "title": "Content Design Intern (Summer 2027)",
+      "place": "Toronto, Canada"
+    },
+    {
+      "company": "Dropbox",
+      "id": 8471857,
+      "title": "Global Collections Analyst Intern (Summer 2027)",
+      "place": "Remote - Ireland"
+    },
+    {
+      "company": "Twilio",
+      "id": 8064090,
+      "title": "Presales Engineer",
+      "place": "Remote - United Kingdom"
+    },
+    {
+      "company": "Roblox",
+      "id": 8435829,
+      "title": "[2027] Software Engineer, Rendering - Early Career",
+      "place": "Vancouver, British Columbia, Canada"
+    },
+    {
+      "company": "Datadog",
+      "id": 8114186,
+      "title": "Software Engineering Intern",
+      "place": "Paris, France"
+    },
+    {
+      "company": "Elastic",
+      "id": 8493938,
+      "title": "Software Engineer II - Kibana Platform Security",
+      "place": "Spain"
+    },
+    {
+      "company": "GitLab",
+      "id": 8950794002,
+      "title": "Junior Talent Operations Specialist",
+      "place": "Remote, United States"
+    },
+    {
+      "company": "Coinbase",
+      "id": 8415869,
+      "title": "Security Engineer Intern",
+      "place": "Hybrid - New York, NY"
+    },
+    {
+      "company": "Brex",
+      "id": 8935242002,
+      "title": "Software Engineer, Internship - 2027",
+      "place": "São Paulo, São Paulo, Brazil"
+    },
+    {
+      "company": "Databricks",
+      "id": 6866538002,
+      "title": "Data Science Intern (2027 Start)",
+      "place": "Mountain View, California"
+    },
+    {
+      "company": "Asana",
+      "id": 8443370,
+      "title": "Software Engineer Intern",
+      "place": "Vancouver, BC"
+    },
+    {
+      "company": "Instacart",
+      "id": 8488275,
+      "title": "Data Science PhD Intern",
+      "place": "United States - Remote"
+    },
+    {
+      "company": "MongoDB",
+      "id": 8267099,
+      "title": "2027 - Summer Software Engineer Intern, Dublin",
+      "place": "Dublin"
+    },
+    {
+      "company": "Twitch",
+      "id": 8886748002,
+      "title": "Undergrad Software Engineering Intern (Grad Year: Spring 2028)",
+      "place": "San Francisco, CA"
+    }
+  ]
+}

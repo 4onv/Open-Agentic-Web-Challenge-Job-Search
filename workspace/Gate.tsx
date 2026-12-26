@@ -1,17 +1,8 @@
 import { useEffect, useState } from "react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  BriefcaseBusiness,
-  FileText,
-  LockKeyhole,
-  Download,
-  Trash2,
-  Upload,
-  KeyRound,
-  ShieldCheck,
-} from "lucide-react";
-import { Flight } from "../src/paper";
+import { ArrowLeft, ArrowRight, LockKeyhole, Download, Trash2, Upload, X } from "lucide-react";
+import { Gallery } from "./Gallery";
+import { PostingDialog } from "./Discover";
+import type { Listing } from "./boards";
 import { createVault, savedHere, temporary, unlock, type Session } from "./vault";
 import type { State } from "./workspace";
 import "./gate.css";
@@ -47,10 +38,10 @@ function Passphrase({ exists, enter, initial }: { exists: boolean; initial?: Sta
       }}
     >
       <fieldset disabled={busy}>
-        <h2>{fresh ? "Save on this device" : restore ? "Restore a backup" : "Welcome back"}</h2>
+        <h2>{fresh ? "Create your workspace" : restore ? "Restore a backup" : "Welcome back"}</h2>
         <p className="muted">
           {fresh
-            ? "Choose a passphrase to encrypt your workspace in this browser. Keep it safe. There’s no password reset."
+            ? "Keep your résumé, answers and tracker encrypted in this browser. There’s no passphrase reset."
             : restore
               ? "Use the passphrase you chose when creating this backup."
               : "Unlock the workspace saved in this browser."}
@@ -115,7 +106,13 @@ function Passphrase({ exists, enter, initial }: { exists: boolean; initial?: Sta
     </form>
   );
 }
-export function Gate({ enter }: Open) {
+export function Gate({ enter: open }: { enter: (session: Session, card?: Listing) => void }) {
+  const [preview, view] = useState<Listing>();
+  const [chosen, select] = useState<Listing>();
+  const enter = (session: Session) => {
+    window.scrollTo(0, 0);
+    open(session, chosen);
+  };
   const [exists, found] = useState<boolean>();
   const [error, warn] = useState("");
   useEffect(() => {
@@ -132,8 +129,7 @@ export function Gate({ enter }: Open) {
       <header>
         <div className="wrap nav">
           <a className="brand" href="../">
-            <img src="../folio.svg" width={31} height={35} alt="" />
-            <span>Folio</span>
+            <img src="../wordmark.svg" width="90" height="36" alt="Folio" />
           </a>
           <a className="end link" href="../">
             <ArrowLeft size={16} />
@@ -142,40 +138,39 @@ export function Gate({ enter }: Open) {
         </div>
       </header>
       <main className="wrap gate">
-        <section className="intro">
-          <div className="hero">
-            <Flight />
-            <h1>
-              My <em>workspace</em>
-            </h1>
-          </div>
-          <div className="welcome">
-            <p>
-              <BriefcaseBusiness />
-              <span>
-                <strong>Find real openings</strong>Swipe through an employer’s board or bring a job link.
-              </span>
-            </p>
-            <p>
-              <FileText />
-              <span>
-                <strong>Build your application</strong>Tailor your résumé, letter and saved answers for
-                each job.
-              </span>
-            </p>
-            <p>
-              <ShieldCheck />
-              <span>
-                <strong>Submit on your terms</strong>Review the destination, finish on the employer’s
-                site and track the outcome here.
-              </span>
-            </p>
-          </div>
-        </section>
+        <Gallery view={view} />
+        {preview && (
+          <PostingDialog
+            key={preview.source}
+            card={preview}
+            close={() => view(undefined)}
+            label="Use this job"
+            prepare={async () => {
+              select(preview);
+              view(undefined);
+              requestAnimationFrame(() =>
+                document
+                  .querySelector(".entrance input")
+                  ?.parentElement?.scrollIntoView({ block: "center" }),
+              );
+            }}
+          />
+        )}
         <section className="panel surface entrance">
-          <div className="keyhole">
-            <KeyRound size={22} />
+          <div className="device">
+            <LockKeyhole size={15} /> Private on this device
           </div>
+          {chosen && (
+            <div className="queued">
+              <strong>
+                {chosen.company} · {chosen.title}
+              </strong>
+              Review after opening your workspace.
+              <button aria-label="Remove selection" onClick={() => select(undefined)}>
+                <X size={16} />
+              </button>
+            </div>
+          )}
           {error ? (
             <p role="alert">{error}</p>
           ) : exists === undefined ? (
@@ -212,8 +207,8 @@ export function Settings({
               <LockKeyhole size={19} /> Encrypted in this browser
             </h2>
             <p>
-              Save a backup before clearing site data or switching devices. You’ll need your passphrase
-              to restore the file in a browser without a saved workspace.
+              Save a backup before clearing site data or switching devices. You’ll need your
+              passphrase to restore the file in a browser without a saved workspace.
             </p>
             <button className="primary" onClick={() => session.download()}>
               <Download size={16} />

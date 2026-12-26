@@ -64,3 +64,11 @@ node conformance/check_site.mjs http://127.0.0.1:4174/ --local-site
 Run `npm run pages` with no overrides to generate the project site in `pages/`. Publish that directory, including `.nojekyll`, at the root of the `gh-pages` branch. To preview locally, set `SITE_URL=http://127.0.0.1:4180` before building, then run `npm run preview`. The build embeds the partner URL, so rebuild without the override before publishing. Set `SITE_URL` to the deployed student URL for the hosted Playwright tests.
 
 The demo has no user accounts. Pages storage is shared by tabs on the same origin. On the local server, anyone with the workspace link can access that demo inbox. A real deployment needs authenticated accounts, separate employer permissions and a retention policy.
+
+## Company gallery and saved searches
+
+Open [My workspace](https://4onv.github.io/Open-Agentic-Web-Challenge-Job-Search/workspace/). Drag the stack or use the arrow buttons. Open a title to check the current posting. **Use this job** keeps it selected through unlock or temporary entry. Review the posting again and choose **Prepare application** to make a local draft. The employer handles submission.
+
+**Discover jobs → All 34 companies** lets you combine up to six of the 23 public boards. The 11 careers links open the employer’s site directly. You can also type comma-separated Greenhouse board names. Searches filter the combined results in your browser. Save up to 12 searches in your workspace. Reopening a saved search refreshes its boards. Temporary sessions discard searches on exit.
+
+The gallery uses dated public metadata, with no external requests on page load. Run `node scripts/featured.mjs` before a release to update the snapshot, then review `workspace/featured.json`. A failed board leaves the previous snapshot intact. Interactive results cache public listings in memory for three minutes. Refresh skips that cache. The [Greenhouse Job Board API](https://docs.greenhouse.io/job-board.html) receives board names and posting IDs only. Company symbols are a subset of [Simple Icons 11.15.0](https://github.com/simple-icons/simple-icons/tree/11.15.0) (CC0). Trademarks belong to their owners. Listing a company does not indicate a partnership.

@@ -7,7 +7,7 @@ import {
   UserRound,
   NotebookText,
 } from "lucide-react";
-import { Flight } from "../src/paper";
+import { SymbolMark } from "./Gallery";
 import { statuses, displayTime, type State } from "./workspace";
 export function Dashboard({ state, go }: { state: State; go: (v: string) => void }) {
   const [filter, select] = useState("All"),
@@ -15,12 +15,20 @@ export function Dashboard({ state, go }: { state: State; go: (v: string) => void
   const shown = state.jobs.filter(
     (j) =>
       (filter === "All" || j.status === filter) &&
-      (j.company + " " + j.title + " " + j.location).toLowerCase().includes(query.trim().toLowerCase()),
+      (j.company + " " + j.title + " " + j.location)
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
   );
   return (
     <>
       <section className="hero">
-        <Flight />
+        <div className="stackPrint" aria-hidden="true">
+          {["Stripe", "Discord", "Figma"].map((c) => (
+            <span key={c}>
+              <SymbolMark name={c} />
+            </span>
+          ))}
+        </div>
         <h1>
           {state.profile.name ? "Welcome, " : "Your "}
           <em>{state.profile.name.trim().split(/\s+/)[0] || "job search"}</em>
@@ -56,7 +64,11 @@ export function Dashboard({ state, go }: { state: State; go: (v: string) => void
                 value={query}
                 onChange={(e) => search(e.target.value)}
               />
-              <select aria-label="Status filter" value={filter} onChange={(e) => select(e.target.value)}>
+              <select
+                aria-label="Status filter"
+                value={filter}
+                onChange={(e) => select(e.target.value)}
+              >
                 {["All", ...statuses].map((t) => (
                   <option key={t}>{t}</option>
                 ))}
@@ -92,7 +104,8 @@ export function Dashboard({ state, go }: { state: State; go: (v: string) => void
                 {j.title}
                 <small>{[j.company, j.location].filter(Boolean).join(" · ")}</small>
                 <small>
-                  {j.deadline ? "Due " + j.deadline + " · " : ""}Updated {displayTime(j.events[0].time)}
+                  {j.deadline ? "Due " + j.deadline + " · " : ""}Updated{" "}
+                  {displayTime(j.events[0].time)}
                 </small>
               </span>
               <span className="mode">{j.status}</span>

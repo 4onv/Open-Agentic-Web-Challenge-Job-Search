@@ -15,14 +15,26 @@ import "@fontsource-variable/newsreader/wght-italic.css";
 import "../src/styles.css";
 import "../src/editorial.css";
 import "./personal.css";
+import "./studio.css";
+import type { Listing } from "./boards";
 
 type Save = (s: State) => Promise<boolean>;
 
 function Shell() {
   const [session, enter] = useState<Session | null>(null);
-  if (!session) return <Gate enter={enter} />;
+  const [selected, select] = useState<Listing>();
+  if (!session)
+    return (
+      <Gate
+        enter={(s, card) => {
+          select(card);
+          enter(s);
+        }}
+      />
+    );
   return (
     <App
+      initial={selected}
       enter={enter}
       session={session}
       lock={() => {
@@ -33,17 +45,20 @@ function Shell() {
   );
 }
 function App({
+  initial,
   session,
   lock,
   enter,
 }: {
+  initial?: Listing;
   session: Session;
   enter: (s: Session) => void;
   lock: () => void;
 }) {
   const [idle, setIdle] = useState(false),
     [state, set] = useState<State>(session.state),
-    [page, open] = useState("home"),
+    [page, open] = useState(initial ? "discover" : "home"),
+    [featured, clear] = useState(initial),
     [error, warn] = useState(""),
     [unsaved, dirty] = useState(false),
     [saving, wait] = useState(false);
@@ -93,6 +108,7 @@ function App({
       return;
     dirty(false);
     warn("");
+    clear(undefined);
     open(to);
     window.scrollTo(0, 0);
   }
@@ -120,8 +136,7 @@ function App({
       <header>
         <div className="wrap nav">
           <button className="brand" onClick={() => go("home")}>
-            <img src="../folio.svg" width="31" height="35" alt="" />
-            <span>Folio</span>
+            <img src="../wordmark.svg" width="90" height="36" alt="Folio" />
           </button>
           <nav>
             {[
@@ -187,9 +202,11 @@ function App({
             Applications
           </button>
         )}
-        {page === "settings" && <Settings session={session} state={state} lock={lock} enter={enter} />}
+        {page === "settings" && (
+          <Settings session={session} state={state} lock={lock} enter={enter} />
+        )}
         {page === "home" && <Dashboard state={state} go={go} />}
-        {page === "discover" && <Discover state={state} save={save} go={go} />}
+        {page === "discover" && <Discover initial={featured} state={state} save={save} go={go} />}
         {job && (
           <Editor
             key={job.id}
@@ -218,7 +235,11 @@ function App({
         {["profile", "bank", "add"].includes(page) && (
           <section className="narrow">
             <h1>
-              {page === "profile" ? "Profile & résumé" : page === "bank" ? "Answer bank" : "Add a job"}
+              {page === "profile"
+                ? "Profile & résumé"
+                : page === "bank"
+                  ? "Answer bank"
+                  : "Add a job"}
             </h1>
             {page === "profile" && (
               <ProfileForm
@@ -242,7 +263,9 @@ function App({
               <Intake
                 dirty={() => dirty(true)}
                 save={async (r) => {
-                  const existing = state.jobs.find((j) => j.source === r.source || j.apply === r.apply);
+                  const existing = state.jobs.find(
+                    (j) => j.source === r.source || j.apply === r.apply,
+                  );
                   if (existing) {
                     if (window.confirm("Already saved. Open this job?")) go(existing.id, true);
                     return;

@@ -32,7 +32,8 @@ export type Job = Role & {
   notes: string;
   deadline: string;
 };
-export type State = { profile: Profile; bank: Answer[]; jobs: Job[] };
+export type SavedSearch = { boards: string[]; query: string };
+export type State = { searches?: SavedSearch[]; profile: Profile; bank: Answer[]; jobs: Job[] };
 export const empty: Role = {
   source: "",
   apply: "",
