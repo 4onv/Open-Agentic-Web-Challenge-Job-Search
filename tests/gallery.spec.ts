@@ -66,7 +66,7 @@ test("multi-board recovery, deduplication, private filters and saved searches af
     const job = {
       id: 101,
       company_name: company,
-      title: company + " Intern",
+      title: company === "Figma" ? "Internal Tools" : "Stripe Internship",
       location: { name: company === "Figma" ? "Seattle" : "Toronto" },
     };
     return route.fulfill({ json: { jobs: [job, job, null, { id: "wrong" }] } });
@@ -83,12 +83,16 @@ test("multi-board recovery, deduplication, private filters and saved searches af
   await dir.getByRole("button", { name: "Figma" }).click();
   await dir.getByRole("button", { name: "Stripe" }).click();
   await dir.getByRole("button", { name: "Load 2 boards" }).click();
-  await expect(page.locator(".swipeCard")).toContainText("Figma Intern");
+  await expect(page.locator(".swipeCard")).toContainText("Internal Tools");
   await expect(button("Retry boards")).toBeVisible();
   offline = false;
   await button("Retry boards").click();
   await expect(page.locator(".searchBoard")).toContainText("2 roles");
-  await page.getByPlaceholder("Job title or location").fill("Toronto");
+  const filter = page.getByPlaceholder("Job title or location");
+  await filter.fill("Intern");
+  await expect(page.locator(".searchBoard")).toContainText("1 role");
+  await expect(page.locator(".swipeCard")).toContainText("Stripe Internship");
+  await filter.fill("Toronto intern");
   await expect(page.locator(".swipeCard")).toContainText("Stripe Intern");
   await button("Save search").click();
   await expect(button("Search saved")).toBeVisible();
@@ -98,6 +102,7 @@ test("multi-board recovery, deduplication, private filters and saved searches af
   await button("Discover jobs").click();
   await page.locator(".savedSearches button").first().click();
   await expect(page.locator(".swipeCard")).toContainText("Stripe Intern");
+  await expect(filter).toHaveValue("Toronto intern");
   expect(calls.length).toBe(6);
   expect(calls.every((url) => /\/boards\/(figma|stripe)\/jobs$/.test(url))).toBeTruthy();
   await button("Delete saved search 1").click();

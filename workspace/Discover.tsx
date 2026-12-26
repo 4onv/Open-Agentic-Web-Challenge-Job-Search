@@ -179,11 +179,16 @@ export function Discover({
       throw Error("Could not store this role. Try again.");
     if (action === "apply") go(job.id);
   }
-  const matches = cards.filter((c) =>
-    (c.company + " " + c.title + " " + c.location + " " + c.description)
-      .toLowerCase()
-      .includes(query.trim().toLowerCase()),
-  );
+  const terms = query.toLowerCase().trim().split(/\s+/);
+  const matches = cards.filter((card) => {
+    const text = [card.company, card.title, card.location, card.description].join(" ").toLowerCase();
+    // Keep "internal tools" and "international" out of internship searches.
+    return terms.every((term) =>
+      /^(intern|internship)s?$/.test(term)
+        ? /\bintern(ship)?s?\b/i.test(card.title)
+        : text.includes(term),
+    );
+  });
   return (
     <>
       <section className="roleTitle">

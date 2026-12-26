@@ -560,3 +560,7 @@ header .brand {
     transition: none;
   }
 }
+
+.discovery .decisions button.raise:hover {
+  background: #383436;
+}
