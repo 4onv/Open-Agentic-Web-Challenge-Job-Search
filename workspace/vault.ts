@@ -1,9 +1,21 @@
+import { factSchema, LIMITS } from "../src/career-intelligence/types";
 import { z } from "zod";
 import { blank, safeLink, posting, statuses, type State } from "./workspace";
 
 const text = z.string();
 const link = text.refine((value) => !!safeLink(value));
-const answer = z.object({ id: z.uuid(), question: text, text });
+const answer = z.object({
+  id: z.uuid(),
+  question: text,
+  text,
+  factIds: z.array(z.uuid()).max(LIMITS.facts).optional(),
+  limit: z.number().int().positive().max(LIMITS.maxChars).optional(),
+});
+const savedFact = factSchema.extend({
+  id: z.uuid(),
+  confirmation: z.literal("confirmed"),
+  contribution: z.enum(["team", "personal"]),
+});
 const job = z
   .object({
     id: z.uuid(),
@@ -27,6 +39,10 @@ const job = z
   })
   .refine((j) => !j.feed || !!posting(j.source));
 const schema = z.object({
+  facts: z
+    .array(savedFact)
+    .refine((rows) => new Set(rows.map((f) => f.id)).size === rows.length)
+    .optional(),
   profile: z.object({
     name: text,
     email: text,

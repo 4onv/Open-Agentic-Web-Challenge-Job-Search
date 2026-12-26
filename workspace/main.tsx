@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ArrowLeft, LockKeyhole } from "lucide-react";
+import { Library } from "./Experience";
 import { Gate, Settings } from "./Gate";
 import { Discover } from "./Discover";
 import { Intake } from "./Intake";
@@ -16,9 +17,10 @@ import "../src/styles.css";
 import "../src/editorial.css";
 import "./personal.css";
 import "./studio.css";
+import "./experience.css";
 import type { Listing } from "./boards";
 
-type Save = (s: State) => Promise<boolean>;
+type Save = (s: State, keepEdits?: boolean) => Promise<boolean>;
 
 function Shell() {
   const [session, enter] = useState<Session | null>(null);
@@ -112,7 +114,7 @@ function App({
     open(to);
     window.scrollTo(0, 0);
   }
-  const save: Save = async (next) => {
+  const save: Save = async (next, keepEdits = false) => {
     if (pending.current) return false;
     pending.current = true;
     wait(true);
@@ -120,7 +122,7 @@ function App({
     try {
       await session.save(next);
       set(next);
-      dirty(false);
+      if (!keepEdits) dirty(false);
       return true;
     } catch (e) {
       warn((e as Error).message);
@@ -207,10 +209,12 @@ function App({
         )}
         {page === "home" && <Dashboard state={state} go={go} />}
         {page === "discover" && <Discover initial={featured} state={state} save={save} go={go} />}
+        {page === "library" && <Library state={state} save={(facts) => save({ ...state, facts })} />}
         {job && (
           <Editor
             key={job.id}
             initial={job}
+            saveFacts={(facts) => save({ ...state, facts }, true)}
             state={state}
             dirty={dirty}
             commit={(j, bank = state.bank) =>

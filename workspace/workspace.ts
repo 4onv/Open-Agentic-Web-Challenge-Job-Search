@@ -1,3 +1,4 @@
+import type { Confirmed, AnswerDraft } from "../src/career-intelligence/local";
 import { safeLink, posting, readPosting } from "./feed.mjs";
 export { safeLink, posting };
 export const blank = {
@@ -9,7 +10,7 @@ export const blank = {
   resume: "",
 };
 export type Profile = typeof blank;
-export type Answer = { id: string; question: string; text: string };
+export type Answer = AnswerDraft & { id: string };
 export type Role = {
   source: string;
   apply: string;
@@ -33,7 +34,13 @@ export type Job = Role & {
   deadline: string;
 };
 export type SavedSearch = { boards: string[]; query: string };
-export type State = { searches?: SavedSearch[]; profile: Profile; bank: Answer[]; jobs: Job[] };
+export type State = {
+  facts?: Confirmed[];
+  searches?: SavedSearch[];
+  profile: Profile;
+  bank: Answer[];
+  jobs: Job[];
+};
 export const empty: Role = {
   source: "",
   apply: "",

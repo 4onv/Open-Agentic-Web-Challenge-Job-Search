@@ -6,6 +6,7 @@ import {
   ShieldCheck,
   UserRound,
   NotebookText,
+  Layers3,
 } from "lucide-react";
 import { SymbolMark } from "./Gallery";
 import { statuses, displayTime, type State } from "./workspace";
@@ -104,6 +105,8 @@ export function Dashboard({ state, go }: { state: State; go: (v: string) => void
                 {j.title}
                 <small>{[j.company, j.location].filter(Boolean).join(" · ")}</small>
                 <small>
+                  {j.answers.length > 0 &&
+                    (j.answers.length === 1 ? "1 answer · " : j.answers.length + " answers · ")}
                   {j.deadline ? "Due " + j.deadline + " · " : ""}Updated{" "}
                   {displayTime(j.events[0].time)}
                 </small>
@@ -123,6 +126,20 @@ export function Dashboard({ state, go }: { state: State; go: (v: string) => void
               <span>
                 Profile & résumé
                 <small>{state.profile.name || "Add your details"}</small>
+              </span>
+              <ChevronRight />
+            </button>
+            <button onClick={() => go("library")}>
+              <span className="tile iris">
+                <Layers3 />
+              </span>
+              <span>
+                Experience library
+                <small>
+                  {state.facts?.length
+                    ? state.facts.length + " confirmed examples"
+                    : "Build answers from your projects"}
+                </small>
               </span>
               <ChevronRight />
             </button>

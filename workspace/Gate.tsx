@@ -216,7 +216,7 @@ export function Settings({
             </button>
             <h3 className="sub">Remove local data</h3>
             <p>
-              Permanently delete your saved profile, answers, jobs and history in this browser.
+              Permanently delete your profile, examples, answers, jobs and history in this browser.
               Downloaded files and the practice demo are separate.
             </p>
             <button

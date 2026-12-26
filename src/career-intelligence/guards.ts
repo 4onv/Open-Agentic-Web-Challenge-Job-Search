@@ -88,7 +88,7 @@ export const hedged = (text: string) =>
   ) || /可能|大概|大约|好像|也许|不确定|应该是/.test(text);
 
 export const asksOwnContribution = (question: string) =>
-  /\b(personally|your (own )?(individual )?(contribution|role|part)|you (yourself|individually)|did you (do|build|contribute|own))\b/i.test(
+  /\b(personally|your (own )?((individual|personal|specific) )?(contributions?|role|part|impact|responsibilities)|you (yourself|individually)|did you (do|build|contribute|own|implement|design|create))\b/i.test(
     question,
   ) || /你(个人|本人|自己)|个人贡献/.test(question);
 

@@ -1,7 +1,7 @@
 # Career Intelligence Engine
 
 Turns confirmed experience facts into a reviewable application answer, or asks for what is missing.
-It is **not wired into the workspace**. It stores nothing, submits nothing and imports nothing from the rest of the app.
+Folio uses the local checks in `local.ts` and the confirmation flow in `host.ts`. The workspace stores approved examples in the encrypted vault. It joins selected text in order and runs attribution, length and source checks locally. The optional transport below is not used in the website.
 
 ## Contract
 
@@ -45,11 +45,11 @@ const result = await prepareAnswer(
 );
 ```
 
-## What the host must do before wiring it in
+## Requirements for a separate host that enables remote calls
 
 - **Change the privacy promise first.** The root README says personal pages never send document text to chat. A model call changes that for the selected facts. Get explicit, informed consent.
 - **Let the user pick the facts.** Pass only atomic facts, never a whole résumé or the vault. At most 40 facts of 500 characters.
-- **Persist facts itself.** The vault schema (`workspace/vault.ts`) has no fact store, and Zod would drop unknown keys on restore. Adding one needs a vault change.
+- **Persist facts itself.** Folio uses an optional vault collection so existing backups remain readable.
 - **Treat old bank answers as unverified.** `fromBankAnswer` returns a `proposed` fact with `unknown` contribution. Long answers are cut to 500 characters, so the user must review them.
 - **Retire replaced facts** when the user approves a `conflict` proposal.
 
@@ -83,7 +83,7 @@ npx playwright test src/career-intelligence --reporter=line
 
 No browser or network is needed. `demo.spec.ts` prints three synthetic applications using **scripted replies**,
 so it shows control flow only. `exactMatch` is the baseline: it finds nothing when a question is reworded.
-(The current workspace has no automatic reuse; the user picks a saved answer by hand.)
+(The workspace ranks examples by word overlap and uses only explicit selections.)
 
 ## Live check (not yet run against a real model)
 

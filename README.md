@@ -72,3 +72,11 @@ Open [My workspace](https://4onv.github.io/Open-Agentic-Web-Challenge-Job-Search
 **Discover jobs → All 36 companies** lets you combine up to six of the 23 public boards. The 13 careers links open the employer’s site directly. You can also type comma-separated Greenhouse board names. Searches filter the combined results in your browser. Save up to 12 searches in your workspace. Reopening a saved search refreshes its boards. Temporary sessions discard searches on exit.
 
 The gallery uses dated public metadata, with no external requests on page load. Run `node scripts/featured.mjs` before a release to update the snapshot, then review `workspace/featured.json`. A failed board leaves the previous snapshot intact. Interactive results cache public listings in memory for three minutes. Refresh skips that cache. The [Greenhouse Job Board API](https://docs.greenhouse.io/job-board.html) receives board names and posting IDs only. Company symbols are a subset of [Simple Icons 11.15.0](https://github.com/simple-icons/simple-icons/tree/11.15.0) (CC0). Trademarks belong to their owners. Listing a company does not indicate a partnership.
+
+## Experience library
+
+Open **My workspace → Application kit → Experience library** to save a short example. Start with your own words, a résumé line or a bank answer. Mark each as your work or a shared result, then confirm it. Saved workspaces encrypt these examples alongside the existing profile. Older backups can still open. Temporary workspaces forget examples when the session ends.
+
+In a job, use **Build an answer**. Pick a question or type one, set the employer’s character limit and select examples in the order you want them. The preview joins only the text you selected. **Add to draft** keeps supporting references and leaves the answer editable. **Save changes** keeps the draft. Removing an example flags linked answers for review and leaves their text intact.
+
+This integration uses Terry-DDL’s contribution and evidence checks locally. It can flag certain mismatched numbers, names, claims about individual work and missing sources. It cannot verify the truth of your experience. Check every answer before handing it off. No provider key is needed for this workflow.

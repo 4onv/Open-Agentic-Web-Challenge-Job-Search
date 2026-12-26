@@ -1,3 +1,6 @@
+import { Builder, Sources, type ExperienceStore } from "./Experience";
+import { checkAnswer, prompts } from "../src/career-intelligence/local";
+import { Layers3 } from "lucide-react";
 import { useState } from "react";
 import { ArrowUpRight, LockKeyhole, Trash2, FileText } from "lucide-react";
 import {
@@ -20,11 +23,13 @@ import { Field, RoleFields, DocumentEditor, CopyText, Link } from "./fields";
 export function Editor({
   initial,
   state,
+  saveFacts,
   commit,
   dirty,
   remove,
 }: {
   initial: Job;
+  saveFacts: ExperienceStore["save"];
   state: State;
   commit: (j: Job, bank?: Answer[]) => Promise<boolean>;
   dirty: (v: boolean) => void;
@@ -40,7 +45,12 @@ export function Editor({
     [status, choose] = useState(initial.status),
     [ref, reference] = useState(""),
     [message, tell] = useState("");
+  const [builder, build] = useState<Answer | "new" | null>(null);
+  const questions = prompts(j.requirements);
   const profile = state.profile;
+  function changeAnswer(a: Answer) {
+    touch({ answers: j.answers.map((old) => (old.id === a.id ? a : old)) });
+  }
   const touch = (v: Partial<Job>) => {
     set({ ...j, ...v });
     dirty(true);
@@ -74,6 +84,8 @@ export function Editor({
       return warn("Replace the bracketed cover letter prompts or clear the letter.");
     if (j.answers.some((a) => !a.question.trim() || !a.text.trim()))
       return warn("Finish or remove empty answers.");
+    const issue = j.answers.map((a) => checkAnswer(a, state.facts ?? [])).find(Boolean);
+    if (issue) return warn(issue);
     wait(true);
     warn("");
     propose(null);
@@ -112,6 +124,24 @@ export function Editor({
     );
   return (
     <>
+      {builder && (
+        <Builder
+          key={typeof builder === "string" ? "new" : builder.id}
+          state={state}
+          job={j}
+          initial={builder === "new" ? undefined : builder}
+          save={saveFacts}
+          close={() => build(null)}
+          apply={(answer) => {
+            if (builder === "new") touch({ answers: [...j.answers, answer] });
+            else changeAnswer(answer);
+            build(null);
+            requestAnimationFrame(() =>
+              document.getElementById("answer-" + answer.id)?.scrollIntoView({ block: "center" }),
+            );
+          }}
+        />
+      )}
       <section className="roleTitle">
         <div>
           <small>
@@ -146,7 +176,24 @@ export function Editor({
                 </button>
               </div>
               <fieldset disabled={busy}>
-                <details className="directory">
+                <button type="button" className="buildAnswer" onClick={() => build("new")}>
+                  <span className="tile iris">
+                    <Layers3 />
+                  </span>
+                  <span>
+                    <b>Build an answer</b>
+                    <small>
+                      {questions.length
+                        ? questions.length +
+                          " possible " +
+                          (questions.length === 1 ? "question" : "questions") +
+                          " from this posting"
+                        : "Start from a résumé line or saved example"}
+                    </small>
+                  </span>
+                  <ArrowUpRight size={19} />
+                </button>
+                <details className="jobDetails">
                   <summary>{j.feed ? "Imported listing" : "Edit job details"}</summary>
                   <RoleFields r={j} set={touch} />
                 </details>
@@ -190,7 +237,7 @@ export function Editor({
                 )}
                 <h2 className="sub">Application answers</h2>
                 {j.answers.map((a) => (
-                  <section key={a.id} className="entry">
+                  <section id={"answer-" + a.id} key={a.id} className="entry">
                     <Field
                       label="Question"
                       value={a.question}
@@ -210,6 +257,32 @@ export function Editor({
                         })
                       }
                     />
+                    <div className="line answerTools">
+                      <button type="button" className="link" onClick={() => build(a)}>
+                        <Layers3 size={15} />
+                        {a.factIds?.length ? "Rebuild answer" : "Use examples"}
+                      </button>
+                      {!!a.limit && (
+                        <small>
+                          {a.text.length} / {a.limit} characters
+                        </small>
+                      )}
+                      {!!a.factIds?.length && (
+                        <button
+                          type="button"
+                          className="link"
+                          onClick={() => changeAnswer({ ...a, factIds: undefined, limit: undefined })}
+                        >
+                          Keep as manual answer
+                        </button>
+                      )}
+                    </div>
+                    <Sources answer={a} state={state} />
+                    {checkAnswer(a, state.facts ?? []) && (
+                      <p role="status" className="advice">
+                        {checkAnswer(a, state.facts ?? [])}
+                      </p>
+                    )}
                     <div className="line">
                       <CopyText value={a.text} />
                       {state.bank.some((x) => x.question === a.question && x.text === a.text) ? (
@@ -221,7 +294,12 @@ export function Editor({
                           disabled={!a.text.trim() || !a.question.trim()}
                           onClick={async () => {
                             const next = stamp(j, "Draft and reusable answer saved");
-                            if (await commit(next, [...state.bank, { ...a, id: crypto.randomUUID() }])) {
+                            if (
+                              await commit(next, [
+                                ...state.bank,
+                                { question: a.question, text: a.text, id: crypto.randomUUID() },
+                              ])
+                            ) {
                               set(next);
                               tell("Saved to your answer bank");
                             }
@@ -271,7 +349,12 @@ export function Editor({
                     </select>
                   )}
                 </div>
-                <Field label="Private notes" value={j.notes} rows={3} set={(v) => touch({ notes: v })} />
+                <Field
+                  label="Private notes"
+                  value={j.notes}
+                  rows={3}
+                  set={(v) => touch({ notes: v })}
+                />
               </fieldset>
               {fresh && (
                 <div className="notice changed" role="alert">
@@ -348,6 +431,7 @@ export function Editor({
                     {a.text && <CopyText value={a.text} />}
                   </div>
                   <pre>{a.text || "No draft. Prepare this separately if required."}</pre>
+                  {"id" in a && <Sources answer={a as Answer} state={state} />}
                 </div>
               ))}
               <p className="notice">
@@ -434,7 +518,9 @@ export function Editor({
               <div className="actions">
                 <button
                   className="primary"
-                  disabled={(status === j.status && !ref.trim()) || (status === "Applied" && !confirmed)}
+                  disabled={
+                    (status === j.status && !ref.trim()) || (status === "Applied" && !confirmed)
+                  }
                   onClick={async () => {
                     if (
                       await write(
