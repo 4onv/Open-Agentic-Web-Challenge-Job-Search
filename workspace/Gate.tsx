@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, LockKeyhole, Download, Trash2, Upload, X } from 
 import { Gallery } from "./Gallery";
 import { PostingDialog } from "./Discover";
 import type { Listing } from "./boards";
-import { createVault, savedHere, temporary, unlock, type Session } from "./vault";
+import { createVault, savedHere, temporary, unlock, type Session, generateCredentials, credentialsToUserId, userIdToCredentials } from "./vault";
 import type { State } from "./workspace";
 import "./gate.css";
 
@@ -14,9 +14,12 @@ function Passphrase({ exists, enter, initial }: { exists: boolean; initial?: Sta
     [confirmation, repeat] = useState(""),
     [error, warn] = useState(""),
     [busy, wait] = useState(false);
+
   const [restore, choose] = useState(false),
     [file, select] = useState<File>();
+
   const fresh = !restore && !exists;
+
   return (
     <form
       autoComplete="off"
@@ -49,7 +52,7 @@ function Passphrase({ exists, enter, initial }: { exists: boolean; initial?: Sta
         {restore && (
           <label className="upload">
             <Upload size={16} />
-            {file?.name || "Choose .folio file"}
+            {file?.name || "Select .folio file"}
             <input type="file" accept=".folio" onChange={(e) => select(e.target.files?.[0])} />
           </label>
         )}
@@ -106,13 +109,16 @@ function Passphrase({ exists, enter, initial }: { exists: boolean; initial?: Sta
     </form>
   );
 }
+
 export function Gate({ enter: open }: { enter: (session: Session, card?: Listing) => void }) {
   const [preview, view] = useState<Listing>();
   const [chosen, select] = useState<Listing>();
+
   const enter = (session: Session) => {
     window.scrollTo(0, 0);
     open(session, chosen);
   };
+  
   const [exists, found] = useState<boolean>();
   const [error, warn] = useState("");
   useEffect(() => {

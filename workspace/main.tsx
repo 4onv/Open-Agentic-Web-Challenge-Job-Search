@@ -25,6 +25,7 @@ type Save = (s: State, keepEdits?: boolean) => Promise<boolean>;
 function Shell() {
   const [session, enter] = useState<Session | null>(null);
   const [selected, select] = useState<Listing>();
+  
   if (!session)
     return (
       <Gate
