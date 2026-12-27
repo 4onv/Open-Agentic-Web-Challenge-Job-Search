@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, LockKeyhole, Download, Trash2, Upload, X } from 
 import { Gallery } from "./Gallery";
 import { PostingDialog } from "./Discover";
 import type { Listing } from "./boards";
-import { createVault, savedHere, temporary, unlock, type Session, generateCredentials, credentialsToUserId, userIdToCredentials } from "./vault";
+import { createVault, savedHere, temporary, unlock, type Session } from "./vault";
 import type { State } from "./workspace";
 import "./gate.css";
 

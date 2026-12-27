@@ -1,5 +1,6 @@
 import type { Confirmed, AnswerDraft } from "../src/career-intelligence/local";
 import { safeLink, posting, readPosting } from "./feed.mjs";
+
 export { safeLink, posting };
 export const blank = {
   name: "",
