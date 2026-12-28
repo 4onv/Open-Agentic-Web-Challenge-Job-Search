@@ -1,15 +1,19 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash, hash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { jobs, formFor, validate } from "./catalog.mjs";
 import { documents, respond } from "./network.mjs";
+import { success } from "zod";
 
 mkdirSync(".local", { recursive: true });
 const db = new DatabaseSync(".local/demo.db");
 db.exec(
   "CREATE TABLE IF NOT EXISTS inbox (space TEXT, job TEXT, receipt TEXT, PRIMARY KEY(space, job)); CREATE TABLE IF NOT EXISTS options (space TEXT, job TEXT, portfolio INTEGER, PRIMARY KEY(space, job))",
+);
+db.exec(
+ "CREATE TABLE IF NOT EXISTS vault (id TEXT PRIMARY KEY, secret_hash TEXT NOT NULL, revision TEXT NOT NULL, bytes BLOB NOT NULL)"
 );
 const origin = "http://127.0.0.1:";
 const ports = [4173, 4174];
@@ -30,10 +34,30 @@ async function jsonBody(req) {
     body = [];
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 24000) throw Error();
+
+    if(size > 24 * 1024 * 1024) {
+      throw Error("Json chunk over 24MB!")
+    }
+
     body.push(chunk);
   }
   return JSON.parse(Buffer.concat(body).toString());
+}
+async function binaryBody(req) {
+  const chunks = [];
+  let size = 0;
+
+  for await (const chunk of req) {
+    size += chunk.length;
+
+    if(size > 24 * 1024 * 1024) {
+      throw Error("Binary chunk over 24MB!")
+    }
+
+    chunks.push(chunk);
+  }
+
+  return Buffer.concat(chunks);
 }
 function site(port, employer) {
   const here = origin + port;
@@ -44,6 +68,23 @@ function site(port, employer) {
         "Content-Type": "application/json; charset=utf-8",
       });
       res.end(JSON.stringify(data));
+    };
+    const getWorkspaceIdAndSecret = (path, req) => {
+      const match = /^\/api\/vault\/([0-9a-f-]{36})$/.exec(path);
+      if(!match) {
+        send({ error: "Invalid workspace id" }, 400);
+        return null;
+      }
+      const id = match[1];
+
+      const authorization = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.authorization ?? "");
+      if(!authorization) {
+        send({ error: "Invalid access secret" }, 401);
+        return null;
+      }
+      const secret = authorization[1];
+
+      return [id, secret];
     };
     try {
       if (req.headers.host !== "127.0.0.1:" + port)
@@ -80,6 +121,84 @@ function site(port, employer) {
       if (method === "OPTIONS") {
         res.writeHead(204);
         return res.end();
+      }
+      if (!employer && path.startsWith("/api/vault/") && method === "PUT") {
+        const credentials = getWorkspaceIdAndSecret(path, req);
+        if(!credentials) return;
+
+        const [id, secret] = credentials;
+
+        const secretHash = createHash("sha256").update(secret).digest("hex");
+        const bytes = await binaryBody(req);
+
+        if (bytes.length === 0) {
+          return send({ error: "Empty workspace." }, 400);
+        }
+
+        const expectedRevision = req.headers["if-match"];
+        const revision = randomUUID();
+
+        if(expectedRevision === undefined) {
+          const result = db.prepare(`
+            INSERT INTO vault (id, secret_hash, revision, bytes)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(id) DO NOTHING
+          `).run(id, secretHash, revision, bytes);
+
+          if (result.changes === 0) {
+            return send({ error: "Workspace already exists." }, 409);
+          }
+        } else {
+          const result = db.prepare(`
+            UPDATE vault
+            SET bytes = ?, revision = ?
+            WHERE id = ? AND secret_hash = ? AND revision = ?
+          `).run(bytes, revision, id, secretHash, expectedRevision);
+
+          if (result.changes === 0) {
+            return send({ error: "Invalid workspace or revision conflict" }, 409);
+          }
+        }
+
+        return send({ revision }, expectedRevision === undefined ? 201 : 200);
+      }
+      if (!employer && path.startsWith("/api/vault/") && method === "GET") {
+        const credentials = getWorkspaceIdAndSecret(path, req);
+        if(!credentials) return;
+
+        const [id, secret] = credentials;
+
+        const secretHash = createHash("sha256").update(secret).digest("hex");
+
+        const entry = db.prepare(
+          "SELECT secret_hash, revision, bytes FROM vault WHERE id = ?"
+        ).get(id);
+
+        if (!entry || entry.secret_hash !== secretHash) {
+          return send({ error: "Workspace unavailable" }, 404);
+        }
+
+        return send({
+          revision: entry.revision,
+          bytes: Buffer.from(entry.bytes).toString("base64"),
+        });
+      }
+      if (!employer && path.startsWith("/api/vault/") && method === "DELETE") {
+        const credentials = getWorkspaceIdAndSecret(path, req);
+        if(!credentials) return;
+
+        const [id, secret] = credentials;
+
+        const secretHash = createHash("sha256").update(secret).digest("hex");
+        const result = db.prepare(
+          "DELETE FROM vault WHERE id = ? AND secret_hash = ?"
+        ).run(id, secretHash);
+
+        if (result.changes === 0) {
+          return send({ error: "Workspace unavailable" }, 404);
+        }
+
+        return send({ success: true });
       }
       if (path === "/router/v1/chat/completions" && method === "POST")
         return send(respond(await jsonBody(req)));
