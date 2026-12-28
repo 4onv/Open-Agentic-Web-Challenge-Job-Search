@@ -16,9 +16,41 @@ function Passphrase({ mode, enter, initial }: { mode: GateMode; initial?: State 
   const [confirmation, repeat] = useState("");
   const [error, warn] = useState("");
   const [busy, wait] = useState(false);
+  const [newSession, setNewSession] = useState<Session>();
 
   const createMode = mode === "create";
   const openMode = mode === "open";
+
+  if(newSession) {
+    return (
+      <div className="unlock">
+        <h2>Your workspace is ready!</h2>
+        <p>Save your username somewhere safe. You’ll need it and your password to log in.</p>
+
+        <label>
+          Username
+          <input readOnly value={newSession.userId ?? ""} />
+        </label>
+
+        <button
+          type="button"
+          className="outline"
+          onClick={() => navigator.clipboard.writeText(newSession.userId ?? "")}
+        >
+          Copy username
+        </button>
+
+        <button
+          type="button"
+          className="primary"
+          onClick={() => enter(newSession)}
+        >
+          Continue to workspace
+          <ArrowRight size={17} />
+        </button>
+      </div>
+    );
+  }
 
   return (
     <form
@@ -32,7 +64,12 @@ function Passphrase({ mode, enter, initial }: { mode: GateMode; initial?: State 
         warn("");
         try {
           const session = createMode ? await createVault(password, initial) : await unlock(userId, password);
-          enter(session);
+
+          if(createMode) {
+            setNewSession(session);
+          } else {
+            enter(session);
+          }
         } catch (error) {
           warn((error as Error).message);
           wait(false);

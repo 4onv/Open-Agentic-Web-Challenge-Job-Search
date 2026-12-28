@@ -84,8 +84,9 @@ type RecordData = {
   Uint8Array<ArrayBuffer> 
 };
 
+const temporaryUserId = "temporary-username";
 export type Session = {
-  userId?: UserId;
+  userId: UserId;
   state: State;
   persistent: boolean;
   save: (state: State) => Promise<void>;
@@ -126,12 +127,11 @@ async function vaultRequest<T>(
   );
   const result = await response.json();
 
-  if(!result.ok) {
-    const error = await response.json() as { error?: string };
-    throw Error(error.error ?? "Vault API request failed.");
+  if(!response.ok) {
+    throw Error(result.error ?? "Vault API request failed.");
   }
 
-  return await response.json() as T;
+  return result as T;
 }
 
 async function derive(password: string, salt: Uint8Array<ArrayBuffer>) {
@@ -208,6 +208,7 @@ function initial(): State {
 }
 export function temporary(): Session {
   return {
+    userId: temporaryUserId,
     state: initial(),
     persistent: false,
     save: async () => {},
