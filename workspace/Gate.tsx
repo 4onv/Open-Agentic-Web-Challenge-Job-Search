@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, ArrowRight, LockKeyhole, Download, Trash2, Upload, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, LockKeyhole, Download, Trash2, Upload, X, Copy, Check } from "lucide-react";
 import { Gallery } from "./Gallery";
 import { PostingDialog } from "./Discover";
 import type { Listing } from "./boards";
@@ -21,24 +21,32 @@ function Passphrase({ mode, enter, initial }: { mode: GateMode; initial?: State 
   const createMode = mode === "create";
   const openMode = mode === "open";
 
-  if(newSession) {
+  const [copied, setCopied] = useState(false);
+
+  if (newSession) {
     return (
       <div className="unlock">
         <h2>Your workspace is ready!</h2>
-        <p>Save your username somewhere safe. You’ll need it and your password to log in.</p>
+        <p>Save your username somewhere safe. This is the only time you'll see it.</p>
 
         <label>
           Username
-          <input readOnly value={newSession.userId ?? ""} />
+          <div className="username-row">
+            <input readOnly value={newSession.userId ?? ""} />
+            <button
+              type="button"
+              className="outline copy-button"
+              aria-label={copied ? "Username copied" : "Copy username"}
+              title={copied ? "Copied!" : "Copy username"}
+              onClick={async () => {
+                await navigator.clipboard.writeText(newSession.userId ?? "");
+                setCopied(true);
+              }}
+            >
+              {copied ? <Check size={17} /> : <Copy size={17} />}
+            </button>
+          </div>
         </label>
-
-        <button
-          type="button"
-          className="outline"
-          onClick={() => navigator.clipboard.writeText(newSession.userId ?? "")}
-        >
-          Copy username
-        </button>
 
         <button
           type="button"
