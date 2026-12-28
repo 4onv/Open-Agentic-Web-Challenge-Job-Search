@@ -3,6 +3,7 @@ import { z } from "zod";
 import { blank, safeLink, posting, statuses, type State } from "./workspace";
 import {
   credentialsToUserId,
+  userIdToCredentials,
   generateCredentials,
   type UserId,
   type Credentials,
@@ -78,9 +79,10 @@ const maxBytes = 24 * 1024 * 1024;
 const saltOffset = magic.length;
 const ivOffset = saltOffset + 16;
 const payloadOffset = ivOffset + 12;
-const store = "documents";
-const record = "workspace";
-type RecordData = { revision: string; bytes: Uint8Array<ArrayBuffer> };
+type RecordData = { 
+  revision: string; bytes: 
+  Uint8Array<ArrayBuffer> 
+};
 
 export type Session = {
   userId?: UserId;
@@ -91,54 +93,47 @@ export type Session = {
   erase: () => Promise<void>;
 };
 
-function connect() {
-  return new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open("folio.personal.v1", 1);
-    req.onupgradeneeded = () => req.result.createObjectStore(store);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () =>
-      reject(Error("Site storage unavailable. Allow site data or use a temporary session."));
-  });
-}
+type VaultPutResponse = {
+  revision: string;
+};
 
-// Compare versions inside the same write transaction so a stale tab cannot
-// overwrite a newer application, including after a restore or local reset.
-async function transaction(change?: (value?: RecordData) => RecordData | null) {
-  const db = await connect();
+type VaultGetResponse = {
+  revision: string;
+  bytes: string;
+};
 
-  try {
-    return await new Promise<RecordData | undefined>((resolve, reject) => {
-      const tx = db.transaction(store, change ? "readwrite" : "readonly");
-      const table = tx.objectStore(store);
-      const req = table.get(record);
-      let result: RecordData | undefined;
-      tx.oncomplete = () => resolve(result);
-      tx.onabort = () =>
-        reject(Error("Browser storage could not save this change. Check available space."));
-      req.onsuccess = () => {
-        result = req.result;
-        if (!change) return;
-        try {
-          const next = change(result);
-          if (next) table.put(next, record);
-          else table.delete(record);
-        } catch (err) {
-          reject(err);
-          tx.abort();
-        }
-      };
-    });
-  } finally {
-    db.close();
+type VaultDeleteResponse = {
+  success: boolean;
+};
+
+async function vaultRequest<T>(
+  credentials: Credentials,
+  method: "GET" | "PUT" | "DELETE",
+  bytes?: Uint8Array<ArrayBuffer>,
+  revision?: string
+): Promise<T> {
+  const response = await fetch(
+    "/api/vault/" + credentials.workspaceId,
+    {
+      method,
+      headers: {
+        Authorization: "Bearer " + credentials.secret,
+        ...(bytes ? { "Content-Type": "application/octet-stream" } : {}),
+        ...(revision ? { "If-Match": revision} : {})
+      },
+      body: bytes ? new Blob([bytes]) : null
+    }
+  );
+  const result = await response.json();
+
+  if(!result.ok) {
+    const error = await response.json() as { error?: string };
+    throw Error(error.error ?? "Vault API request failed.");
   }
+
+  return await response.json() as T;
 }
-export async function savedHere() {
-  return !!(await transaction());
-}
-function expectVersion(before?: RecordData, actual?: RecordData) {
-  if (before?.revision !== actual?.revision)
-    throw Error("Another tab changed this workspace. Copy unsaved text, then lock and reopen it.");
-}
+
 async function derive(password: string, salt: Uint8Array<ArrayBuffer>) {
   const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, [
     "deriveKey",
@@ -173,31 +168,37 @@ function session(
   key: CryptoKey,
   salt: Uint8Array<ArrayBuffer>,
   entry: RecordData,
-  credentials?: Credentials): Session {
+  credentials: Credentials): Session {
   return {
-    userId: credentials ? credentialsToUserId(credentials) : undefined,
+    userId: credentialsToUserId(credentials),
     state, 
     persistent: true,
     async save(value) {
       const next = await encrypt(key, salt, value);
-      await transaction((actual) => {
-        expectVersion(entry, actual);
-        return next;
-      });
-      entry = next;
+      
+      const result = await vaultRequest<VaultPutResponse>(
+        credentials,
+        "PUT",
+        next.bytes,
+        entry.revision
+      );
+
+      entry = {
+        revision: result.revision,
+        bytes: next.bytes
+      };
     },
     async erase() {
-      await transaction((actual) => {
-        expectVersion(entry, actual);
-        return null;
-      });
+      await vaultRequest<VaultDeleteResponse>(credentials, "DELETE");
     },
     download() {
       const url = URL.createObjectURL(new Blob([entry.bytes], { type: "application/octet-stream" }));
+
       const a = document.createElement("a");
       a.href = url;
       a.download = "Folio-" + new Date().toISOString().slice(0, 10) + ".folio";
       a.click();
+
       setTimeout(() => URL.revokeObjectURL(url), 30000);
     },
   };
@@ -215,49 +216,85 @@ export function temporary(): Session {
   };
 }
 export async function createVault(password: string, state = initial()) {
-  if (password.trim().length < 12) throw Error("Choose at least 12 characters.");
+  if (password.trim().length < 12) {
+    throw Error("Choose at least 12 characters.");
+  }
+
+  const credentials = generateCredentials();
+
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await derive(password, salt);
-  const entry = await encrypt(key, salt, state);
-  await transaction((actual) => {
-    expectVersion(undefined, actual);
-    return entry;
-  });
-  return session(state, key, salt, entry, generateCredentials());
+  const encrypted = await encrypt(key, salt, state);
+
+  const result = await vaultRequest<VaultPutResponse>(
+    credentials,
+    "PUT",
+    encrypted.bytes
+  );
+
+  const entry: RecordData = {
+    revision: result.revision,
+    bytes: encrypted.bytes,
+  };
+
+  return session(state, key, salt, entry, credentials);
 }
-export async function unlock(password: string, backup?: File) {
-  if (backup && backup.size > maxBytes) throw Error("Choose a Folio backup smaller than 24 MB.");
-  const existing = await transaction();
-  if (backup && existing)
-    throw Error(
-      "A workspace already exists in this browser. Use a fresh browser profile to restore this backup.",
-    );
-  const entry = backup
-    ? { revision: crypto.randomUUID(), bytes: new Uint8Array(await backup.arrayBuffer()) }
-    : existing;
-  if (!entry) throw Error("No saved workspace found. Reload this page.");
-  const { bytes } = entry;
-  if (bytes.length <= payloadOffset || !magic.every((v, i) => bytes[i] === v))
-    throw Error("This file is not a supported Folio backup.");
+export async function unlock(userId: string, password: string) {
+  const credentials = userIdToCredentials(userId);
+
+  const result = await vaultRequest<VaultGetResponse>(credentials, "GET");
+
+  const binary = atob(result.bytes);
+  const bytes = Uint8Array.from(
+    binary,
+    (character) => character.charCodeAt(0),
+  );
+
+  if (bytes.length > maxBytes) {
+    throw Error("Workspace exceeds the 24 MB limit")
+  }
+
+  const entry: RecordData = {
+    revision: result.revision,
+    bytes,
+  };
+
+  if (bytes.length <= payloadOffset || !magic.every((v, i) => bytes[i] === v)) {
+    throw Error("This is not a supported Folio workspace");
+  }
+
   const salt = bytes.slice(saltOffset, ivOffset);
   const key = await derive(password, salt);
-  let result: unknown;
+
+  let data: unknown;
+
   try {
-    const data = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: bytes.slice(ivOffset, payloadOffset), additionalData: magic },
+    const decrypted = await crypto.subtle.decrypt(
+      {
+        name: "AES-GCM",
+        iv: bytes.slice(ivOffset, payloadOffset),
+        additionalData: magic,
+      },
       key,
       bytes.slice(payloadOffset),
     );
-    result = JSON.parse(new TextDecoder().decode(data));
+
+    data = JSON.parse(new TextDecoder().decode(decrypted));
   } catch {
-    throw Error("Check your passphrase. This workspace couldn’t be unlocked.");
+    throw Error("Check your password; this workspace couldn't be unlocked");
   }
-  const parsed = schema.safeParse(result);
-  if (!parsed.success) throw Error("The backup has invalid application data. Nothing was imported.");
-  if (backup)
-    await transaction((actual) => {
-      expectVersion(undefined, actual);
-      return entry;
-    });
-  return session(parsed.data, key, salt, entry);
+
+  const parsed = schema.safeParse(data);
+
+  if (!parsed.success) {
+    throw Error("The workspace contains invalid application data");
+  }
+
+  return session(
+    parsed.data,
+    key,
+    salt,
+    entry,
+    credentials,
+  );
 }

@@ -1,24 +1,24 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowLeft, ArrowRight, LockKeyhole, Download, Trash2, Upload, X } from "lucide-react";
 import { Gallery } from "./Gallery";
 import { PostingDialog } from "./Discover";
 import type { Listing } from "./boards";
-import { createVault, savedHere, temporary, unlock, type Session } from "./vault";
+import { createVault, temporary, unlock, type Session } from "./vault";
 import type { State } from "./workspace";
 import "./gate.css";
 
 type Open = { enter: (s: Session) => void };
+type GateMode = "create" | "open";
 
-function Passphrase({ exists, enter, initial }: { exists: boolean; initial?: State } & Open) {
-  const [password, edit] = useState(""),
-    [confirmation, repeat] = useState(""),
-    [error, warn] = useState(""),
-    [busy, wait] = useState(false);
+function Passphrase({ mode, enter, initial }: { mode: GateMode; initial?: State } & Open) {
+  const [password, editPassword] = useState("");
+  const [userId, editUserId] = useState("");
+  const [confirmation, repeat] = useState("");
+  const [error, warn] = useState("");
+  const [busy, wait] = useState(false);
 
-  const [restore, choose] = useState(false),
-    [file, select] = useState<File>();
-
-  const fresh = !restore && !exists;
+  const createMode = mode === "create";
+  const openMode = mode === "open";
 
   return (
     <form
@@ -27,12 +27,11 @@ function Passphrase({ exists, enter, initial }: { exists: boolean; initial?: Sta
       onSubmit={async (e) => {
         e.preventDefault();
         if (busy) return;
-        if (fresh && password !== confirmation) return warn("The passphrases don’t match.");
-        if (restore && !file) return warn("Select your .folio backup.");
+        if (createMode && password !== confirmation) return warn("The passwords don’t match.");
         wait(true);
         warn("");
         try {
-          const session = fresh ? await createVault(password, initial) : await unlock(password, file);
+          const session = createMode ? await createVault(password, initial) : await unlock(userId, password);
           enter(session);
         } catch (error) {
           warn((error as Error).message);
@@ -41,35 +40,36 @@ function Passphrase({ exists, enter, initial }: { exists: boolean; initial?: Sta
       }}
     >
       <fieldset disabled={busy}>
-        <h2>{fresh ? "Create your workspace" : restore ? "Restore a backup" : "Welcome back"}</h2>
+        <h2>{createMode ? "Create your workspace" : "Login to workspace"}</h2>
         <p className="muted">
-          {fresh
-            ? "Keep your résumé, answers and tracker encrypted in this browser. There’s no passphrase reset."
-            : restore
-              ? "Use the passphrase you chose when creating this backup."
-              : "Unlock the workspace saved in this browser."}
+          {createMode ? "Enter your password and receive your username." : "Login with your username and password."}
         </p>
-        {restore && (
-          <label className="upload">
-            <Upload size={16} />
-            {file?.name || "Select .folio file"}
-            <input type="file" accept=".folio" onChange={(e) => select(e.target.files?.[0])} />
+        {openMode && (
+          <label>
+            Username
+            <input
+              required
+              autoComplete="off"
+              placeholder="Enter your username"
+              value={userId}
+              onChange={(e) => { editUserId(e.target.value) }}
+            />
           </label>
         )}
         <label>
-          Passphrase
+          Password
           <input
             required
-            autoComplete={fresh ? "new-password" : "current-password"}
-            placeholder={fresh ? "12 characters or more" : "Enter your passphrase"}
+            autoComplete={createMode ? "new-password" : "current-password"}
+            placeholder={createMode ? "12 characters or more" : "Enter your password"}
             type="password"
             value={password}
-            onChange={(e) => edit(e.target.value)}
+            onChange={(e) => editPassword(e.target.value)}
           />
         </label>
-        {fresh && (
+        {createMode && (
           <label>
-            Confirm passphrase
+            Confirm password
             <input
               required
               autoComplete="new-password"
@@ -82,29 +82,11 @@ function Passphrase({ exists, enter, initial }: { exists: boolean; initial?: Sta
         {error && <p role="alert">{error}</p>}
         <button className="primary">
           {busy
-            ? "Opening…"
-            : fresh
-              ? "Create workspace"
-              : restore
-                ? "Restore workspace"
-                : "Unlock workspace"}
+            ? "Logging in..."
+            : createMode
+              ? "Create new workspace" : "Login to workspace"}
           <ArrowRight size={17} />
         </button>
-        {!exists && !initial && (
-          <button
-            type="button"
-            className="link"
-            onClick={() => {
-              warn("");
-              choose(!restore);
-              select(undefined);
-              edit("");
-              repeat("");
-            }}
-          >
-            {restore ? "Create a new workspace" : "Restore from backup"}
-          </button>
-        )}
       </fieldset>
     </form>
   );
@@ -113,23 +95,13 @@ function Passphrase({ exists, enter, initial }: { exists: boolean; initial?: Sta
 export function Gate({ enter: open }: { enter: (session: Session, card?: Listing) => void }) {
   const [preview, view] = useState<Listing>();
   const [chosen, select] = useState<Listing>();
+  const [mode, setMode] = useState<GateMode>();
 
   const enter = (session: Session) => {
     window.scrollTo(0, 0);
     open(session, chosen);
   };
   
-  const [exists, found] = useState<boolean>();
-  const [error, warn] = useState("");
-  useEffect(() => {
-    savedHere()
-      .then(found)
-      .catch(() =>
-        warn(
-          "Couldn’t open browser storage. Check your site data permissions or try a temporary session.",
-        ),
-      );
-  }, []);
   return (
     <>
       <header>
@@ -163,9 +135,6 @@ export function Gate({ enter: open }: { enter: (session: Session, card?: Listing
           />
         )}
         <section className="panel surface entrance">
-          <div className="device">
-            <LockKeyhole size={15} /> Private on this device
-          </div>
           {chosen && (
             <div className="queued">
               <strong>
@@ -177,12 +146,29 @@ export function Gate({ enter: open }: { enter: (session: Session, card?: Listing
               </button>
             </div>
           )}
-          {error ? (
-            <p role="alert">{error}</p>
-          ) : exists === undefined ? (
-            <p role="status">Checking this browser…</p>
+          {mode === undefined ? (
+            <div className="entry-options" style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              <h2>Welcome to Folio</h2>
+
+              <button type="button" className="primary" style={{ display: "flex", justifyContent: "center", alignItems: "center" }} onClick={() => setMode("create")}>
+                Create a new workspace
+                <ArrowRight size={17} />
+              </button>
+
+              <button type="button" className="outline" style={{ display: "flex", justifyContent: "center", alignItems: "center" }} onClick={() => setMode("open")}>
+                Login to an existing workspace
+                <ArrowRight size={17} />
+              </button>
+            </div>
           ) : (
-            <Passphrase exists={exists} enter={enter} />
+            <>
+              <button type="button" className="link" onClick={() => setMode(undefined)}>
+                <ArrowLeft size={17} />
+                Back
+              </button>
+
+              <Passphrase mode={mode} enter={enter} />
+            </>
           )}
           <div className="trial">
             <button className="outline" onClick={() => enter(temporary())}>
@@ -214,7 +200,7 @@ export function Settings({
             </h2>
             <p>
               Save a backup before clearing site data or switching devices. You’ll need your
-              passphrase to restore the file in a browser without a saved workspace.
+              password to restore the file in a browser without a saved workspace.
             </p>
             <button className="primary" onClick={() => session.download()}>
               <Download size={16} />
@@ -248,7 +234,7 @@ export function Settings({
               You’re in a temporary session. Create a saved workspace to keep your jobs after closing
               this tab. An existing workspace cannot be overwritten.
             </p>
-            <Passphrase exists={false} initial={state} enter={enter} />
+            <Passphrase mode="create" initial={state} enter={enter} />
           </>
         )}
         {error && <p role="alert">{error}</p>}
