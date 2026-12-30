@@ -561,10 +561,7 @@ export function Editor({
             <Link to={j.source}>View posting</Link>
             <small>{j.source}</small>
             <small>Saved {displayTime(j.created)}</small>
-            <small>
-              {j.checked ? "Last checked " + displayTime(j.checked) : "Manual check required"}
-            </small>
-            <pre>{j.requirements}</pre>
+            <small>{j.checked ? "Last checked " + displayTime(j.checked) : "Manual check required"}</small>
           </div>
         </aside>
       </div>
