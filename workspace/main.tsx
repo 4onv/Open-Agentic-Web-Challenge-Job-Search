@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ArrowLeft, LockKeyhole } from "lucide-react";
 import { Library } from "./Experience";
-import { Gate, Settings } from "./Gate";
 import { Discover } from "./Discover";
 import { Intake } from "./Intake";
 import { Dashboard } from "./Dashboard";
@@ -19,8 +18,11 @@ import "./personal.css";
 import "./studio.css";
 import "./experience.css";
 import type { Listing } from "./boards";
+import * as serverGate from "./Gate";
+import * as browserGate from "./BrowserGate";
 
 type Save = (s: State, keepEdits?: boolean) => Promise<boolean>;
+const { Gate, Settings } = import.meta.env.MODE === "pages" ? browserGate : serverGate;
 
 function Shell() {
   const [session, enter] = useState<Session | null>(null);
