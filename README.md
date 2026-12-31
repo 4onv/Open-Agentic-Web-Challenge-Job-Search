@@ -1,11 +1,6 @@
 # Folio
 
-A co-op student can reuse an answer across two applications and decide exactly what reaches the employer. [Open the demo](https://4onv.github.io/Open-Agentic-Web-Challenge-Job-Search/). Use the sample profile or fictional information only.
-
-**How the two versions work**
-
-- GitHub Pages hosts the student workspace and [employer site](https://4onv.github.io/Open-Agentic-Web-Challenge-Job-Search/employer/) in separate paths. Open **Employer view** from the student tab in the same browser. Both pages publish their own network and load the job questions from the employer path. The read-only action bridge returns the selected employer’s current fields after permission. It exposes no submit operation, résumé text or applicant answers. The inbox and form changes live in that browser. Each tester has their own sandbox. Use **Reset demo** to start over.
-- For a separate server receiving approved applications, run the two local sites below. The local employer writes approved fields to SQLite. Both modes are simulations with fictional organizations.
+A co-op student can reuse an answer across two applications and decide exactly what reaches the employer. 
 
 ## My workspace
 
@@ -21,6 +16,8 @@ A co-op student can reuse an answer across two applications and decide exactly w
 
 In **Storage**, download an encrypted backup. To move to a new browser, select **Restore from backup** and enter the original passphrase. Restore requires a browser without a saved workspace. Backups contain the saved records only. Temporary sessions can be converted to saved workspaces if this browser has none. The encryption key stays in memory while unlocked. Use a trusted browser and device. Anyone controlling your active tab or the code served by the site could access an unlocked session.
 
+When ran locally, provide an initial password to generate a unique username. In future sessions, login using your username and password maintained on a local server.
+
 ## Run locally
 
 Use Node.js 24 or newer and npm. From this folder run
@@ -31,6 +28,12 @@ npm run dev
 ```
 
 Open [Folio](http://127.0.0.1:4173/). Use **Employer view** in the header to pair the inbox on port 4174 with this workspace. Opening the second port directly creates a separate workspace. For a fresh demo, use a new browser profile. After editing the client run `npm run build` and refresh. Restart the server for changes to the service or catalog.
+
+**How the two demo sites work**
+
+- [Open the student workspace demo](https://4onv.github.io/Open-Agentic-Web-Challenge-Job-Search/). Use the sample profile or fictional information only.
+- GitHub Pages hosts the student workspace and [employer site](https://4onv.github.io/Open-Agentic-Web-Challenge-Job-Search/employer/) in separate paths. Open **Employer view** from the student tab in the same browser. Both pages publish their own network and load the job questions from the employer path. The read-only action bridge returns the selected employer’s current fields after permission. It exposes no submit operation, résumé text or applicant answers. The inbox and form changes live in that browser. Each tester has their own sandbox. Use **Reset demo** to start over.
+- For a separate server receiving approved applications, run the two local sites below. The local employer writes approved fields to SQLite. Both modes are simulations with fictional organizations.
 
 ## Try it
 
