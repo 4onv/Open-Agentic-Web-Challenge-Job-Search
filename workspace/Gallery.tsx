@@ -259,33 +259,29 @@
       </section>
     );
   }
-
-  export function Autocomplete({ value, onSelect }: { value: string; onSelect: (value: string) => void; }) {
+  
+  export function suggest(value: string) {
     const parts = value.split(",").map((part) => part.trim());
     const term = (parts.pop() ?? "").toLowerCase();
 
-    const suggestions = roles
+    return roles
       .map((role) => role.company)
       .filter((company) => {
         const token = company.toLowerCase();
-        const predicate = term && token !== term && token.includes(term) && !parts.includes(token);
+        return term && token !== term && token.includes(term) && !parts.includes(token);
+      })
+      .map((company) => ({ company, filled: [...parts, company.toLowerCase()].join(", ") }));
+  }
 
-        return predicate;
-      });
-
-    if (suggestions.length === 0) {
-      return null;
-    }
+  export function Autocomplete({ value, onSelect }: { value: string; onSelect: (value: string) => void }) {
+    const suggestions = suggest(value);
+    if (suggestions.length === 0) return null;
 
     return (
       <ul className="autocomplete">
-        {suggestions.map((company) => (
+        {suggestions.map(({ company, filled }) => (
           <li key={company}>
-            <button
-              type="button"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => onSelect([...parts, company.toLowerCase()].join(", "))}
-            >
+            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => onSelect(filled)}>
               {company}
             </button>
           </li>

@@ -4,7 +4,7 @@
   import { type Role, newJob, posting, readRole, stamp, type State } from "./workspace";
 
   import { collect, type Listing } from "./boards";
-  import { Directory, CompanyBadge, Autocomplete } from "./Gallery";
+  import { Directory, CompanyBadge, Autocomplete, suggest } from "./Gallery";
 
   export function PostingDialog({
     label = "Prepare application",
@@ -234,6 +234,14 @@
                   placeholder="e.g. discord, airbnb"
                   value={input}
                   onChange={(e) => edit(e.target.value)}
+                  onKeyDown={(e) => {
+                      if (e.key !== "Tab" || e.shiftKey) return;
+                      const first = suggest(input)[0];
+                      if (!first) return;
+                      e.preventDefault();
+                      edit(first.filled);
+                    }
+                  }
                 />
               </label>
               <Autocomplete value={input} onSelect={edit} />
