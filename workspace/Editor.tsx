@@ -545,10 +545,6 @@ export function Editor({
                   <small>{displayTime(event.time)}</small>
                 </div>
               ))}
-              <button className="link remove" onClick={remove}>
-                <Trash2 size={16} />
-                Delete job and draft
-              </button>
             </>
           )}
         </div>
@@ -561,10 +557,11 @@ export function Editor({
             <Link to={j.source}>View posting</Link>
             <small>{j.source}</small>
             <small>Saved {displayTime(j.created)}</small>
-            <small>
-              {j.checked ? "Last checked " + displayTime(j.checked) : "Manual check required"}
-            </small>
-            <pre>{j.requirements}</pre>
+            <small>{j.checked ? "Last checked " + displayTime(j.checked) : "Manual check required"}</small>
+            <button className="link remove" onClick={remove}>
+              <Trash2 size={16} />
+              Delete job and draft
+            </button>
           </div>
         </aside>
       </div>
