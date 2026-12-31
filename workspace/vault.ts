@@ -86,7 +86,7 @@ type RecordData = {
 
 const temporaryUserId = "temporary-username";
 export type Session = {
-  userId: UserId;
+  userId?: UserId;
   state: State;
   persistent: boolean;
   save: (state: State) => Promise<void>;
